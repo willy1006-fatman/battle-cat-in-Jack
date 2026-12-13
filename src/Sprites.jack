@@ -1,0 +1,33 @@
+/**
+ * Sprite drawing for units. Owner: B. Placeholder bodies draw plain boxes; replace them with real pictures or
+ * shapes. Sprite width comes from UnitTable.width(type). The unit's top-left corner is the point (x, y).
+ */
+class Sprites {
+
+    /** Sprite height in pixels for this unit type. */
+    function int height(int type) { return 16; }
+
+    /**
+     * Draws the picture for (type, state, frame) with its top-left corner at (x, y). state is a Unit state constant
+     * and frame is Unit.getFrame(), used to pick the walk, attack or death animation frame.
+     * Placeholder body: a filled box that blinks while dying.
+     */
+    function void draw(int type, int state, int frame, int x, int y) {
+        var int w, h;
+        let w = UnitTable.width(type);
+        let h = Sprites.height(type);
+        if (state = Unit.DYING()) {
+            if ((frame & 1) = 1) { return; }
+        }
+        do Screen.setColor(true);
+        do Screen.drawRectangle(x, y, (x + w) - 1, (y + h) - 1);
+        return;
+    }
+
+    /** Clears the area a sprite of this type covered with its top-left corner at (x, y). */
+    function void erase(int type, int x, int y) {
+        do Screen.setColor(false);
+        do Screen.drawRectangle(x, y, (x + UnitTable.width(type)) - 1, (y + Sprites.height(type)) - 1);
+        return;
+    }
+}

@@ -1,0 +1,12 @@
+# build output
+build/
+*.vm
+*.hack
+*.asm
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+__pycache__/

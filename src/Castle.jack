@@ -1,0 +1,45 @@
+/**
+ * The enemy castle on the right edge: the cats' only target. Owner: A.
+ * Cats walk until they reach getX() and then attack it.
+ */
+class Castle {
+    field int hp, maxHp;
+
+    /** Width of the castle in pixels. */
+    function int width() { return 40; }
+
+    /** Starting HP of the castle for a level (1 and up). Placeholder number. */
+    function int hpFor(int level) { return 500; }
+
+    /** Creates a castle with full HP. */
+    constructor Castle new(int aMaxHp) {
+        let maxHp = aMaxHp;
+        let hp = aMaxHp;
+        return this;
+    }
+
+    /** Left edge of the castle in pixels. Attackers stop here. */
+    method int getX() { return 512 - Castle.width(); }
+
+    /** Current HP. */
+    method int getHp() { return hp; }
+
+    /** Starting HP. */
+    method int getMaxHp() { return maxHp; }
+
+    /** Subtracts dmg, never below 0. */
+    method void takeDamage(int dmg) {
+        let hp = hp - dmg;
+        if (hp < 0) { let hp = 0; }
+        return;
+    }
+
+    /** True once HP has reached 0. */
+    method boolean isDestroyed() { return (hp = 0); }
+
+    /** Frees this object. */
+    method void dispose() {
+        do Memory.deAlloc(this);
+        return;
+    }
+}

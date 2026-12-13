@@ -1,0 +1,41 @@
+/**
+ * Test Main for A: exercises Unit, UnitTable and Castle without any drawing. Build with tools/run_test.sh a-combat.
+ * Expected with the placeholder rules: x grows by the cat speed each frame and stops at castle x minus cat width.
+ */
+class Main {
+    function void main() {
+        var Unit cat;
+        var Castle castle;
+        var int i;
+
+        do UnitTable.init();
+        let castle = Castle.new(500);
+        let cat = Unit.new();
+        do cat.spawn(0);
+
+        do Output.printString("x after 20 frames: ");
+        let i = 0;
+        while (i < 20) {
+            do cat.update(castle);
+            let i = i + 1;
+        }
+        do Output.printInt(cat.getX());
+        do Output.println();
+
+        do Output.printString("x after 150 more (should stop at castle): ");
+        let i = 0;
+        while (i < 150) {
+            do cat.update(castle);
+            let i = i + 1;
+        }
+        do Output.printInt(cat.getX());
+        do Output.println();
+
+        do castle.takeDamage(200);
+        do Output.printString("castle hp after 200 damage: ");
+        do Output.printInt(castle.getHp());
+        do Output.println();
+        do Output.printString("done");
+        return;
+    }
+}

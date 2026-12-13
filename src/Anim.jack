@@ -1,0 +1,35 @@
+/**
+ * Full-screen animations that block until they finish. Owner: B.
+ * Unit walk, attack and death animations are NOT here: they are chosen by Sprites.draw from state and frame.
+ * Placeholder bodies only print a line of text.
+ */
+class Anim {
+
+    /** Entrance animation before a battle starts. Returns when finished. */
+    function void playIntro(int level) {
+        do Screen.clearScreen();
+        do Output.moveCursor(10, 26);
+        do Output.printString("BATTLE START");
+        do Sys.wait(800);
+        do Screen.clearScreen();
+        return;
+    }
+
+    /** Victory animation (a good place for the castle falling apart). Returns when finished. */
+    function void playWin() {
+        do Screen.clearScreen();
+        do Output.moveCursor(10, 28);
+        do Output.printString("VICTORY!");
+        do Sys.wait(800);
+        return;
+    }
+
+    /** Defeat animation. Returns when finished. */
+    function void playLose() {
+        do Screen.clearScreen();
+        do Output.moveCursor(10, 28);
+        do Output.printString("DEFEAT...");
+        do Sys.wait(800);
+        return;
+    }
+}

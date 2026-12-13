@@ -1,0 +1,50 @@
+/** Test Main for B: draws the background, castle, HUD and two walking cats. Build with tools/run_test.sh b-render. */
+class Main {
+    function void main() {
+        var Array units, cooldowns;
+        var Unit u;
+        var Castle castle;
+        var int i, n, frame;
+
+        do UnitTable.init();
+        do Renderer.init();
+
+        let n = UnitTable.poolSize();
+        let units = Array.new(n);
+        let i = 0;
+        while (i < n) {
+            let units[i] = Unit.new();
+            let i = i + 1;
+        }
+        let u = units[0];
+        do u.spawn(0);
+        let u = units[1];
+        do u.spawn(1);
+
+        let cooldowns = Array.new(UnitTable.numCats());
+        let i = 0;
+        while (i < UnitTable.numCats()) {
+            let cooldowns[i] = 0;
+            let i = i + 1;
+        }
+        let castle = Castle.new(500);
+
+        do Renderer.drawBackground();
+        do Renderer.drawCastle(castle);
+
+        let frame = 0;
+        while (frame < 300) {
+            let i = 0;
+            while (i < n) {
+                let u = units[i];
+                if (u.isActive()) { do u.update(castle); }
+                let i = i + 1;
+            }
+            do Renderer.drawUnits(units, n);
+            do Renderer.drawHud(castle, cooldowns, 300 - frame);
+            do Sys.wait(30);
+            let frame = frame + 1;
+        }
+        return;
+    }
+}

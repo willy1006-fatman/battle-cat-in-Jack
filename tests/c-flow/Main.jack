@@ -1,0 +1,53 @@
+/**
+ * Test Main for C: checks the cooldown and deploy rules, then runs the map and result screens.
+ * Build with tools/run_test.sh c-flow. Expected first lines: 1, 0, 1.
+ */
+class Main {
+    function void main() {
+        var Array units, cooldowns;
+        var int i, n, level;
+
+        do UnitTable.init();
+        do Renderer.init();
+        do Input.init();
+
+        let n = UnitTable.poolSize();
+        let units = Array.new(n);
+        let i = 0;
+        while (i < n) {
+            let units[i] = Unit.new();
+            let i = i + 1;
+        }
+        let cooldowns = Array.new(UnitTable.numCats());
+        let i = 0;
+        while (i < UnitTable.numCats()) {
+            let cooldowns[i] = 0;
+            let i = i + 1;
+        }
+
+        do Output.printString("deploy cat 0 (expect 1): ");
+        if (Battle.trySpawnCat(units, n, cooldowns, 0)) { do Output.printInt(1); } else { do Output.printInt(0); }
+        do Output.println();
+
+        do Output.printString("deploy again at once (expect 0): ");
+        if (Battle.trySpawnCat(units, n, cooldowns, 0)) { do Output.printInt(1); } else { do Output.printInt(0); }
+        do Output.println();
+
+        let i = 0;
+        while (i < UnitTable.cooldown(0)) {
+            do Battle.tickCooldowns(cooldowns);
+            let i = i + 1;
+        }
+        do Output.printString("deploy after cooldown (expect 1): ");
+        if (Battle.trySpawnCat(units, n, cooldowns, 0)) { do Output.printInt(1); } else { do Output.printInt(0); }
+        do Output.println();
+        do Sys.wait(2500);
+
+        let level = WorldMap.run();
+        if (level > 0) {
+            do ResultScreen.run(1);
+            do ResultScreen.run(0);
+        }
+        return;
+    }
+}

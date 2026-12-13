@@ -1,0 +1,138 @@
+/**
+ * All battle drawing. Owner: B. Placeholder bodies draw plain boxes so the pipeline runs end to end.
+ * Rule: Battle calls drawUnits and drawHud EVERY frame, so they must stay cheap: redraw only what changed.
+ * Rule: never put a string constant inside code that runs every frame (see docs/interfaces.md, Jack pitfalls).
+ */
+class Renderer {
+    static Array lastX, lastType;
+
+    /** Allocates the per-slot cache. Call once at program start (after nothing else; UnitTable.init is not required). */
+    function void init() {
+        var int i, n;
+        let n = UnitTable.poolSize();
+        let lastX = Array.new(n);
+        let lastType = Array.new(n);
+        let i = 0;
+        while (i < n) {
+            let lastX[i] = -1;
+            let lastType[i] = 0;
+            let i = i + 1;
+        }
+        return;
+    }
+
+    /** y pixel of the ground line. Units stand on it: their top is groundY() minus the sprite height. */
+    function int groundY() { return 200; }
+
+    /** Clears the screen and draws the ground line and the fixed HUD labels (strings are fine here: it runs once). Also forgets what was drawn before. */
+    function void drawBackground() {
+        var int i;
+        let i = 0;
+        while (i < UnitTable.poolSize()) {
+            let lastX[i] = -1;
+            let i = i + 1;
+        }
+        do Screen.clearScreen();
+        do Screen.setColor(true);
+        do Screen.drawLine(0, Renderer.groundY(), 511, Renderer.groundY());
+        do Output.moveCursor(0, 0);
+        do Output.printString("Castle HP:");
+        do Output.moveCursor(0, 24);
+        do Output.printString("Time:");
+        let i = 0;
+        while (i < UnitTable.numCats()) {
+            do Output.moveCursor(1, i * 12);
+            do Output.printString("[");
+            do Output.printInt(i + 1);
+            do Output.printString("]");
+            let i = i + 1;
+        }
+        do Output.moveCursor(2, 0);
+        do Output.printString("[key] = frames until that cat can be deployed again");
+        return;
+    }
+
+    /** Draws the castle standing on the ground at its x. Called once per battle, and again if its look must change. */
+    function void drawCastle(Castle c) {
+        do Screen.setColor(true);
+        do Screen.drawRectangle(c.getX(), Renderer.groundY() - 60, (c.getX() + Castle.width()) - 1, Renderer.groundY());
+        return;
+    }
+
+    /**
+     * Erases what was drawn for the first n pool slots last frame, then draws every active unit using its
+     * getType, getState, getFrame and getX. Erasing everything before drawing anything keeps overlapping units
+     * from wiping each other. A unit that just became inactive must disappear.
+     */
+    function void drawUnits(Array units, int n) {
+        var int i, y;
+        var Unit u;
+        let i = 0;
+        while (i < n) {
+            if (~(lastX[i] < 0)) {
+                do Sprites.erase(lastType[i], lastX[i], Renderer.groundY() - Sprites.height(lastType[i]));
+                let lastX[i] = -1;
+            }
+            let i = i + 1;
+        }
+        let i = 0;
+        while (i < n) {
+            let u = units[i];
+            if (u.isActive()) {
+                let y = Renderer.groundY() - Sprites.height(u.getType());
+                do Sprites.draw(u.getType(), u.getState(), u.getFrame(), u.getX(), y);
+                let lastX[i] = u.getX();
+                let lastType[i] = u.getType();
+            }
+            let i = i + 1;
+        }
+        return;
+    }
+
+    /**
+     * Updates the numbers on the HUD: castle HP, frames left in the battle, and for each cat type 0 to numCats() - 1
+     * the frames left on its deploy cooldown (cooldowns[type]). Placeholder body prints plain numbers.
+     */
+    function void drawHud(Castle castle, Array cooldowns, int framesLeft) {
+        var int i;
+        do Renderer.printNum(0, 11, castle.getHp());
+        do Renderer.printNum(0, 30, framesLeft);
+        let i = 0;
+        while (i < UnitTable.numCats()) {
+            do Renderer.printNum(1, (i * 12) + 4, cooldowns[i]);
+            let i = i + 1;
+        }
+        return;
+    }
+
+    /** Prints value at (row, col) padded with spaces to 5 characters, so shorter numbers erase longer ones. */
+    function void printNum(int row, int col, int value) {
+        var int digits, v;
+        let digits = 1;
+        let v = value;
+        while (v > 9) {
+            let v = v / 10;
+            let digits = digits + 1;
+        }
+        do Output.moveCursor(row, col);
+        do Output.printInt(value);
+        while (digits < 5) {
+            do Output.printChar(32);
+            let digits = digits + 1;
+        }
+        return;
+    }
+
+    /** Draws the level map: levelCount level markers with the one at index selected (1 and up) highlighted. */
+    function void drawWorldMap(int levelCount, int selected) {
+        do Output.moveCursor(8, 22);
+        do Output.printString("BATTLE CATS - WORLD MAP");
+        do Output.moveCursor(11, 28);
+        do Output.printString("[ Level ");
+        do Output.printInt(selected);
+        do Output.printString(" ]");
+        do Output.moveCursor(14, 20);
+        do Output.printString("SPACE: start    ESC: quit");
+        return;
+    }
+}

@@ -1,0 +1,32 @@
+/**
+ * Entry point. Owns the top-level flow: world map -> battle -> result -> world map. Owner: C.
+ */
+class Main {
+
+    /** Program entry. Initialises shared tables, then loops through the screens until the player quits. */
+    function void main() {
+        var int level, result;
+        var boolean quit;
+
+        do UnitTable.init();
+        do Renderer.init();
+        do Input.init();
+
+        let quit = false;
+        while (~quit) {
+            let level = WorldMap.run();
+            if (level < 0) {
+                let quit = true;
+            } else {
+                let result = Battle.run(level);
+                if (result < 0) {
+                    let quit = true;
+                } else {
+                    do ResultScreen.run(result);
+                }
+            }
+        }
+        do Screen.clearScreen();
+        return;
+    }
+}

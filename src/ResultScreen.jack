@@ -1,0 +1,23 @@
+/**
+ * Win / lose screen shown after a battle. Owner: C (animations come from B's Anim class).
+ */
+class ResultScreen {
+
+    /** Plays the win (result = 1) or lose (result = 0) animation, then waits for SPACE. Returns when the player confirms. */
+    function void run(int result) {
+        var int key;
+        if (result = 1) {
+            do Anim.playWin();
+        } else {
+            do Anim.playLose();
+        }
+        do Output.moveCursor(20, 18);
+        do Output.printString("Press SPACE to continue");
+        let key = 0;
+        while (~(Input.isConfirm(key))) {
+            let key = Input.poll();
+            do Sys.wait(30);
+        }
+        return;
+    }
+}

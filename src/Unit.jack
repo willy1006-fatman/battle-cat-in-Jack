@@ -1,0 +1,102 @@
+/**
+ * One deployed cat. Units live in a fixed pool created by Battle and are re-used with spawn(); never new/dispose
+ * them mid-battle. Owner: A. Stats come from UnitTable; B draws a unit from getType(), getState(), getFrame() and getX().
+ * A cat spawns at the left edge (x = 0), walks to the castle, attacks it, and leaves when its lifetime runs out.
+ */
+class Unit {
+    field int type, x, state, timer, atkCooldown, frame, life;
+    field boolean active;
+
+    /** State: walking toward the castle. */
+    function int WALK() { return 0; }
+
+    /** State: attacking the castle (windup, hit or cooldown). */
+    function int ATTACK() { return 1; }
+
+    /** State: lifetime over, playing the leaving animation. Lasts UnitTable.dyingFrames() frames. */
+    function int DYING() { return 2; }
+
+    /** State: finished, the pool slot is free again. */
+    function int DEAD() { return 3; }
+
+    /** Creates an inactive pool slot. */
+    constructor Unit new() {
+        let type = 0;
+        let x = 0;
+        let state = Unit.DEAD();
+        let timer = 0;
+        let atkCooldown = 0;
+        let frame = 0;
+        let life = 0;
+        let active = false;
+        return this;
+    }
+
+    /** (Re)initialises this slot as a fresh cat of aType at the left edge: state WALK, full lifetime, active. */
+    method void spawn(int aType) {
+        let type = aType;
+        let x = 0;
+        let state = Unit.WALK();
+        let timer = 0;
+        let atkCooldown = 0;
+        let frame = 0;
+        let life = UnitTable.lifetime(aType);
+        let active = true;
+        return;
+    }
+
+    /** True while this slot holds a live or leaving unit. */
+    method boolean isActive() { return active; }
+
+    /** Cat type (0 to numCats() - 1). */
+    method int getType() { return type; }
+
+    /** Left edge in pixels (0 to 511). B derives y from Renderer.groundY(). */
+    method int getX() { return x; }
+
+    /** One of WALK, ATTACK, DYING, DEAD. */
+    method int getState() { return state; }
+
+    /** Frames spent in the current state, for animation frame selection (B). */
+    method int getFrame() { return frame; }
+
+    /**
+     * Advances this unit by one frame. castle is the target. A decides the rules: walk until in range, then attack
+     * every UnitTable.attackInterval frames with castle.takeDamage(UnitTable.attack(type)), and switch to DYING when
+     * the lifetime is used up. Placeholder body: counts lifetime, walks, stops at the castle, never attacks.
+     */
+    method void update(Castle castle) {
+        if (~active) { return; }
+        let frame = frame + 1;
+
+        if (state = Unit.DYING()) {
+            let timer = timer + 1;
+            if (timer > UnitTable.dyingFrames()) {
+                let state = Unit.DEAD();
+                let active = false;
+            }
+            return;
+        }
+
+        let life = life - 1;
+        if (life < 1) {
+            let state = Unit.DYING();
+            let timer = 0;
+            let frame = 0;
+            return;
+        }
+
+        // TODO(A): when the castle is within UnitTable.range(type): state ATTACK, hit on the attack interval.
+        let x = x + UnitTable.speed(type);
+        if ((x + UnitTable.width(type)) > castle.getX()) {
+            let x = castle.getX() - UnitTable.width(type);
+        }
+        return;
+    }
+
+    /** Frees this object. */
+    method void dispose() {
+        do Memory.deAlloc(this);
+        return;
+    }
+}

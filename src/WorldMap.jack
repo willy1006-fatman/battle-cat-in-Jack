@@ -1,0 +1,22 @@
+/**
+ * Level map screen. Logic: C. Drawing: B (Renderer.drawWorldMap). Only one level for now.
+ */
+class WorldMap {
+
+    /** Number of levels available on the map. */
+    function int levelCount() { return 1; }
+
+    /** Shows the map and waits for the player. Returns the chosen level (1 and up), or -1 if the player quits. */
+    function int run() {
+        var int key;
+        do Screen.clearScreen();
+        do Renderer.drawWorldMap(WorldMap.levelCount(), 1);
+        while (true) {
+            let key = Input.poll();
+            if (Input.isConfirm(key)) { return 1; }
+            if (Input.isEsc(key)) { return -1; }
+            do Sys.wait(30);
+        }
+        return -1;
+    }
+}

@@ -1,0 +1,143 @@
+/**
+ * One battle: owns the game loop, the unit pool and the castle. Owner: C.
+ * Rules: the player deploys cats with the number keys (each type has a cooldown) and wins by destroying the castle
+ * before Battle.timeLimit() frames run out. Calls A (Unit, Castle, UnitTable) for logic and B (Renderer, Anim) for drawing.
+ */
+class Battle {
+
+    /** Result code: player won. */
+    function int WIN() { return 1; }
+
+    /** Result code: player lost (time ran out). */
+    function int LOSE() { return 0; }
+
+    /** Result code: player pressed ESC. */
+    function int QUIT() { return -1; }
+
+    /** Internal marker meaning the battle is still going. */
+    function int RUNNING() { return -2; }
+
+    /** Milliseconds per frame (passed to Sys.wait). */
+    function int frameMs() { return 30; }
+
+    /** Frames the player has to destroy the castle. Placeholder number; raise it to make the level easier. */
+    function int timeLimit() { return 1500; }
+
+    /** Runs one whole battle for the given level (1 and up). Returns WIN() = 1, LOSE() = 0 or QUIT() = -1. */
+    function int run(int level) {
+        var Array units, cooldowns;
+        var Castle castle;
+        var Unit u;
+        var int n, i, key, slot, frame, result;
+
+        // ---- setup ----
+        let n = UnitTable.poolSize();
+        let units = Array.new(n);
+        let i = 0;
+        while (i < n) {
+            let units[i] = Unit.new();
+            let i = i + 1;
+        }
+        let cooldowns = Array.new(UnitTable.numCats());
+        let i = 0;
+        while (i < UnitTable.numCats()) {
+            let cooldowns[i] = 0;
+            let i = i + 1;
+        }
+        let castle = Castle.new(Castle.hpFor(level));
+
+        do Anim.playIntro(level);
+        do Renderer.drawBackground();
+        do Renderer.drawCastle(castle);
+
+        // ---- main loop: one iteration = one frame ----
+        let frame = 0;
+        let result = Battle.RUNNING();
+        while (result = Battle.RUNNING()) {
+
+            // 1. input
+            let key = Input.poll();
+            if (Input.isEsc(key)) { let result = Battle.QUIT(); }
+            let slot = Input.spawnIndex(key);
+            if (~(slot < 0)) { do Battle.trySpawnCat(units, n, cooldowns, slot); }
+
+            // 2. cooldowns
+            do Battle.tickCooldowns(cooldowns);
+
+            // 3. unit logic
+            let i = 0;
+            while (i < n) {
+                let u = units[i];
+                if (u.isActive()) { do u.update(castle); }
+                let i = i + 1;
+            }
+
+            // 4. drawing
+            do Renderer.drawUnits(units, n);
+            do Renderer.drawHud(castle, cooldowns, Battle.timeLimit() - frame);
+
+            // 5. win / lose
+            if (result = Battle.RUNNING()) {
+                if (castle.isDestroyed()) {
+                    let result = Battle.WIN();
+                } else {
+                    if (frame > (Battle.timeLimit() - 2)) { let result = Battle.LOSE(); }
+                }
+            }
+
+            let frame = frame + 1;
+            do Sys.wait(Battle.frameMs());
+        }
+
+        // ---- cleanup: Jack has no garbage collector ----
+        let i = 0;
+        while (i < n) {
+            let u = units[i];
+            do u.dispose();
+            let i = i + 1;
+        }
+        do units.dispose();
+        do cooldowns.dispose();
+        do castle.dispose();
+        return result;
+    }
+
+    /**
+     * Tries to deploy a cat of type catType (0 to numCats() - 1). Fails when the type is still on cooldown or no pool
+     * slot is free. On success the unit is spawned and the cooldown starts. Returns true if deployed.
+     */
+    function boolean trySpawnCat(Array units, int n, Array cooldowns, int catType) {
+        var Unit u;
+        if (~(catType < UnitTable.numCats())) { return false; }
+        if (cooldowns[catType] > 0) { return false; }
+        let u = Battle.freeUnit(units, n);
+        if (u = null) { return false; }
+        do u.spawn(catType);
+        let cooldowns[catType] = UnitTable.cooldown(catType);
+        return true;
+    }
+
+    /** Returns the first inactive unit in the pool, or null if the pool is full. */
+    function Unit freeUnit(Array units, int n) {
+        var int i;
+        var Unit u;
+        let i = 0;
+        while (i < n) {
+            let u = units[i];
+            if (~(u.isActive())) { return u; }
+            let i = i + 1;
+        }
+        return null;
+    }
+
+    /** Counts every cat deploy cooldown down by one frame (stops at 0). */
+    function void tickCooldowns(Array cooldowns) {
+        var int i;
+        let i = 0;
+        while (i < UnitTable.numCats()) {
+            if (cooldowns[i] > 0) { let cooldowns[i] = cooldowns[i] - 1; }
+            let i = i + 1;
+        }
+        return;
+    }
+}
