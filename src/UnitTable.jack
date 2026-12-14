@@ -3,14 +3,15 @@
  * Call init() once at start. Values below are PLACEHOLDERS: replace them with docs/balance.md.
  * Cat ids are 0 to maxCatTypes() - 1. Only the first numCats() are in use now; the rest are reserved rows.
  * To add a cat: fill its row in init(), then raise numCats() by one. Ids never shift.
- * Time is counted in frames, distance in pixels.
+ * Time is counted in frames, distance in pixels, prices in money units.
  */
 class UnitTable {
-    static Array cooldowns, speeds, attacks, ranges, intervals, widths, lifetimes;
+    static Array costs, cooldowns, speeds, attacks, ranges, intervals, widths, lifetimes;
 
     /** Fills the tables. Must run before any other UnitTable function that reads stats. */
     function void init() {
         var int i;
+        let costs = Array.new(UnitTable.maxCatTypes());
         let cooldowns = Array.new(UnitTable.maxCatTypes());
         let speeds = Array.new(UnitTable.maxCatTypes());
         let attacks = Array.new(UnitTable.maxCatTypes());
@@ -22,19 +23,20 @@ class UnitTable {
         // Every row starts as a harmless default, so reserved rows never hold garbage.
         let i = 0;
         while (i < UnitTable.maxCatTypes()) {
-            do UnitTable.set(i, 0, 1, 0, 8, 1, 16, 1);
+            do UnitTable.set(i, 0, 0, 1, 0, 8, 1, 16, 1);
             let i = i + 1;
         }
 
-        //                  type cooldown speed attack range interval width lifetime
-        do UnitTable.set(0,  30, 2,  8, 8, 20, 16, 400);
-        do UnitTable.set(1,  60, 1, 25, 8, 30, 16, 900);
+        //                  type cost cooldown speed attack range interval width lifetime
+        do UnitTable.set(0, 100,  30, 2,  8, 8, 20, 16, 400);
+        do UnitTable.set(1, 250,  60, 1, 25, 8, 30, 16, 900);
         // Reserved cat types 2 to 4: add a row here, then raise numCats().
         return;
     }
 
     /** Writes one table row. Used by init() only. */
-    function void set(int type, int cooldown, int speed, int attack, int range, int interval, int width, int lifetime) {
+    function void set(int type, int cost, int cooldown, int speed, int attack, int range, int interval, int width, int lifetime) {
+        let costs[type] = cost;
         let cooldowns[type] = cooldown;
         let speeds[type] = speed;
         let attacks[type] = attack;
@@ -56,6 +58,9 @@ class UnitTable {
 
     /** Frames the disappearing animation lasts (a Unit stays DYING that long). */
     function int dyingFrames() { return 10; }
+
+    /** Price to deploy this cat, in money units. */
+    function int cost(int type) { return costs[type]; }
 
     /** Frames before the same cat type can be deployed again. */
     function int cooldown(int type) { return cooldowns[type]; }

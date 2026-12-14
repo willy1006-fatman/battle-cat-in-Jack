@@ -1,6 +1,6 @@
 /**
  * Keyboard helper with edge detection. Owner: C.
- * Key codes: SPACE 32, digits 1..5 are 49..53, ESC 140.
+ * Key codes: SPACE 32, digits 1..5 are 49..53, P 80 or p 112, ESC 140.
  */
 class Input {
     static int lastKey;
@@ -25,6 +25,12 @@ class Input {
         if ((key > 48) & (key < 54)) { return key - 49; }
         return -1;
     }
+
+    /** True for SPACE while fighting: deploy the selected cat. */
+    function boolean isDeploy(int key) { return (key = 32); }
+
+    /** True for P or p: pause or resume. */
+    function boolean isPause(int key) { return ((key = 80) | (key = 112)); }
 
     /** True for SPACE (confirm). */
     function boolean isConfirm(int key) { return (key = 32); }

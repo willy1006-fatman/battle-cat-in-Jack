@@ -1,7 +1,8 @@
 /**
- * One battle: owns the game loop, the unit pool and the castle. Owner: C.
- * Rules: the player deploys cats with the number keys (each type has a cooldown) and wins by destroying the castle
- * before Battle.timeLimit() frames run out. Calls A (Unit, Castle, UnitTable) for logic and B (Renderer, Anim) for drawing.
+ * One battle: owns the game loop, the unit pool, the castle and the money. Owner: C.
+ * Rules: money grows every frame; the player selects a cat with the number keys and deploys the selected cat with
+ * SPACE (needs enough money and a finished cooldown); the player wins by destroying the castle before
+ * Battle.timeLimit() frames run out; P pauses. Calls A (Unit, Castle, UnitTable) for logic and B (Renderer, Anim) for drawing.
  */
 class Battle {
 
@@ -14,7 +15,7 @@ class Battle {
     /** Result code: player pressed ESC. */
     function int QUIT() { return -1; }
 
-    /** Internal marker meaning the battle is still going. */
+    /** Internal marker meaning the battle is still going. Also what pause() returns for "resume". */
     function int RUNNING() { return -2; }
 
     /** Milliseconds per frame (passed to Sys.wait). */
@@ -23,12 +24,21 @@ class Battle {
     /** Frames the player has to destroy the castle. Placeholder number; raise it to make the level easier. */
     function int timeLimit() { return 1500; }
 
+    /** Money added every frame. */
+    function int moneyPerFrame() { return 5; }
+
+    /** Money at the start of a battle. */
+    function int startMoney() { return 0; }
+
+    /** Money never goes above this (keeps the HUD at 4 digits and the 16-bit integer safe). */
+    function int maxMoney() { return 9999; }
+
     /** Runs one whole battle for the given level (1 and up). Returns WIN() = 1, LOSE() = 0 or QUIT() = -1. */
     function int run(int level) {
         var Array units, cooldowns;
         var Castle castle;
         var Unit u;
-        var int n, i, key, slot, frame, result;
+        var int n, i, key, slot, frame, result, money, selected, paid;
 
         // ---- setup ----
         let n = UnitTable.poolSize();
@@ -45,6 +55,8 @@ class Battle {
             let i = i + 1;
         }
         let castle = Castle.new(Castle.hpFor(level));
+        let money = Battle.startMoney();
+        let selected = 0;
 
         do Anim.playIntro(level);
         do Renderer.drawBackground();
@@ -58,10 +70,19 @@ class Battle {
             // 1. input
             let key = Input.poll();
             if (Input.isEsc(key)) { let result = Battle.QUIT(); }
+            if (Input.isPause(key)) { let result = Battle.pause(); }
             let slot = Input.spawnIndex(key);
-            if (~(slot < 0)) { do Battle.trySpawnCat(units, n, cooldowns, slot); }
+            if (~(slot < 0)) {
+                if (slot < UnitTable.numCats()) { let selected = slot; }
+            }
+            if (Input.isDeploy(key)) {
+                let paid = Battle.trySpawnCat(units, n, cooldowns, money, selected);
+                if (~(paid < 0)) { let money = money - paid; }
+            }
 
-            // 2. cooldowns
+            // 2. money and cooldowns
+            let money = money + Battle.moneyPerFrame();
+            if (money > Battle.maxMoney()) { let money = Battle.maxMoney(); }
             do Battle.tickCooldowns(cooldowns);
 
             // 3. unit logic
@@ -74,7 +95,7 @@ class Battle {
 
             // 4. drawing
             do Renderer.drawUnits(units, n);
-            do Renderer.drawHud(castle, cooldowns, Battle.timeLimit() - frame);
+            do Renderer.drawHud(castle, cooldowns, Battle.timeLimit() - frame, money, selected);
 
             // 5. win / lose
             if (result = Battle.RUNNING()) {
@@ -103,18 +124,43 @@ class Battle {
     }
 
     /**
-     * Tries to deploy a cat of type catType (0 to numCats() - 1). Fails when the type is still on cooldown or no pool
-     * slot is free. On success the unit is spawned and the cooldown starts. Returns true if deployed.
+     * Pauses the battle. Shows the pause message and waits inside its own loop, so frames, money, cooldowns and units
+     * all stand still. P resumes (returns RUNNING() = -2, which the battle loop treats as "keep going"); ESC returns QUIT() = -1.
      */
-    function boolean trySpawnCat(Array units, int n, Array cooldowns, int catType) {
+    function int pause() {
+        var int key, result;
+        var boolean done;
+        do Renderer.drawPause();
+        let done = false;
+        let result = Battle.RUNNING();
+        while (~done) {
+            let key = Input.poll();
+            if (Input.isPause(key)) { let done = true; }
+            if (Input.isEsc(key)) {
+                let result = Battle.QUIT();
+                let done = true;
+            }
+            do Sys.wait(Battle.frameMs());
+        }
+        do Renderer.clearPause();
+        return result;
+    }
+
+    /**
+     * Tries to deploy a cat of type catType (0 to numCats() - 1). Fails when the type is on cooldown, money is below its
+     * price, or no pool slot is free. On success the unit is spawned, the cooldown starts and the price is returned
+     * (0 or more); the caller subtracts it from its money. On failure returns -1 and changes nothing.
+     */
+    function int trySpawnCat(Array units, int n, Array cooldowns, int money, int catType) {
         var Unit u;
-        if (~(catType < UnitTable.numCats())) { return false; }
-        if (cooldowns[catType] > 0) { return false; }
+        if (~(catType < UnitTable.numCats())) { return -1; }
+        if (cooldowns[catType] > 0) { return -1; }
+        if (money < UnitTable.cost(catType)) { return -1; }
         let u = Battle.freeUnit(units, n);
-        if (u = null) { return false; }
+        if (u = null) { return -1; }
         do u.spawn(catType);
         let cooldowns[catType] = UnitTable.cooldown(catType);
-        return true;
+        return UnitTable.cost(catType);
     }
 
     /** Returns the first inactive unit in the pool, or null if the pool is full. */

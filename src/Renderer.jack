@@ -39,16 +39,23 @@ class Renderer {
         do Output.printString("Castle HP:");
         do Output.moveCursor(0, 24);
         do Output.printString("Time:");
+        do Output.moveCursor(0, 40);
+        do Output.printString("Money:");
         let i = 0;
         while (i < UnitTable.numCats()) {
-            do Output.moveCursor(1, i * 12);
+            do Output.moveCursor(1, (i * 12) + 1);
             do Output.printString("[");
             do Output.printInt(i + 1);
             do Output.printString("]");
+            do Output.moveCursor(2, (i * 12) + 1);
+            do Output.printString("$");
+            do Output.printInt(UnitTable.cost(i));
             let i = i + 1;
         }
-        do Output.moveCursor(2, 0);
-        do Output.printString("[key] = frames until that cat can be deployed again");
+        do Output.moveCursor(3, 0);
+        do Output.printString("Keys: 1-5 select, SPACE deploy, P pause");
+        do Output.moveCursor(4, 0);
+        do Output.printString("Row 1: cooldown frames. Row 2: price.");
         return;
     }
 
@@ -90,18 +97,42 @@ class Renderer {
     }
 
     /**
-     * Updates the numbers on the HUD: castle HP, frames left in the battle, and for each cat type 0 to numCats() - 1
-     * the frames left on its deploy cooldown (cooldowns[type]). Placeholder body prints plain numbers.
+     * Updates the numbers on the HUD: castle HP, frames left, money, and for each cat type 0 to numCats() - 1 its
+     * deploy cooldown (cooldowns[type] = frames left) plus a marker on the selected cat (selected = cat type).
+     * Placeholder body prints plain numbers and a ">" before the selected cat. Prices are drawn once by drawBackground.
      */
-    function void drawHud(Castle castle, Array cooldowns, int framesLeft) {
+    function void drawHud(Castle castle, Array cooldowns, int framesLeft, int money, int selected) {
         var int i;
         do Renderer.printNum(0, 11, castle.getHp());
         do Renderer.printNum(0, 30, framesLeft);
+        do Renderer.printNum(0, 47, money);
         let i = 0;
         while (i < UnitTable.numCats()) {
-            do Renderer.printNum(1, (i * 12) + 4, cooldowns[i]);
+            do Output.moveCursor(1, i * 12);
+            if (i = selected) {
+                do Output.printChar(62);
+            } else {
+                do Output.printChar(32);
+            }
+            do Renderer.printNum(1, (i * 12) + 5, cooldowns[i]);
             let i = i + 1;
         }
+        return;
+    }
+
+    /** Shows the pause message (rows 6 and 7, clear of units and castle). Called once when the battle pauses. */
+    function void drawPause() {
+        do Output.moveCursor(6, 28);
+        do Output.printString("PAUSED");
+        do Output.moveCursor(7, 20);
+        do Output.printString("P: resume    ESC: quit");
+        return;
+    }
+
+    /** Erases exactly what drawPause drew (y 66 to 87), so nothing is left behind when the battle resumes. */
+    function void clearPause() {
+        do Screen.setColor(false);
+        do Screen.drawRectangle(0, 66, 511, 87);
         return;
     }
 
