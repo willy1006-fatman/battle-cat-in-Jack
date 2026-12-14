@@ -27,9 +27,9 @@
 
 | 人 | 負責 | 檔案 |
 |---|---|---|
-| A | 貓咪數值、移動與攻擊、城堡血量 | `Unit` `UnitTable` `Castle` |
-| B | 繪圖、動畫、HUD、地圖與結算畫面 | `Renderer` `Sprites` `Anim` |
-| C | 主迴圈、畫面切換、輸入、冷卻與出擊、整合 | `Main` `Battle` `WorldMap` `ResultScreen` `Input` |
+| 張宇呈 | 貓咪數值、移動與攻擊、城堡血量 | `Unit` `UnitTable` `Castle` |
+| 宋恩澤 | 繪圖、動畫、HUD、地圖與結算畫面 | `Renderer` `Sprites` `Anim` |
+| 詹哲威 | 主迴圈、畫面切換、輸入、冷卻與出擊、整合 | `Main` `Battle` `WorldMap` `ResultScreen` `Input` |
 
 ## 規則
 
