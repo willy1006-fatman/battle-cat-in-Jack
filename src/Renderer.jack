@@ -68,9 +68,11 @@ class Renderer {
         return;
     }
 
-    /** Draws the castle standing on the ground at its x, showing damage cracks as HP drops. */
+    /** Draws the castle with an overhead HP bar and progressive damage cracks. */
     function void drawCastle(Castle c) {
         var int x, x2, bot, top, w, midX, hp;
+        var int barTop, barBot, innerLeft, innerRight, innerW, cur, max, fill;
+
         let x = c.getX();
         let w = Castle.width();
         let x2 = (x + w) - 1;
@@ -88,11 +90,38 @@ class Renderer {
             return;
         }
 
-        // Clear castle bounding box before redrawing
-        do Screen.setColor(false);
-        do Screen.drawRectangle(x, top, x2, bot - 1);
+        let barTop = top - 10;
+        let barBot = top - 4;
 
+        // Clear overhead HP bar and castle bounding box before redrawing
+        do Screen.setColor(false);
+        do Screen.drawRectangle(x, barTop, x2, bot - 1);
+
+        // Draw overhead HP bar frame above the castle roof
         do Screen.setColor(true);
+        do Screen.drawLine(x, barTop, x2, barTop);
+        do Screen.drawLine(x, barBot, x2, barBot);
+        do Screen.drawLine(x, barTop, x, barBot);
+        do Screen.drawLine(x2, barTop, x2, barBot);
+
+        // Compute HP fill width safely without 16-bit integer overflow
+        let innerLeft = x + 1;
+        let innerRight = x2 - 1;
+        let innerW = (innerRight - innerLeft) + 1;
+        let cur = hp;
+        let max = maxCastleHp;
+        if (cur < 0) { let cur = 0; }
+        while (max > 250) {
+            let cur = cur / 10;
+            let max = max / 10;
+        }
+        if (max < 1) { let max = 1; }
+        let fill = (cur * innerW) / max;
+        if ((hp > 0) & (fill = 0)) { let fill = 1; }
+        if (fill > innerW) { let fill = innerW; }
+        if (fill > 0) {
+            do Screen.drawRectangle(innerLeft, barTop + 1, (innerLeft + fill) - 1, barBot - 1);
+        }
 
         // Roof flag pole and pennant
         do Screen.drawLine(midX, top, midX, top + 10);
@@ -156,3 +185,154 @@ class Renderer {
     }
 
     /**
+     * Updates the HUD numbers, HP bar, and deploy ready indicators (no string literals allowed).
+     */
+    function void drawHud(Castle castle, Array cooldowns, int framesLeft) {
+        var int i, cur, max, fill, boxX;
+        let cur = castle.getHp();
+        if (cur > maxCastleHp) {
+            let maxCastleHp = cur;
+        }
+        if (~(cur = lastCastleHp)) {
+            do Renderer.drawCastle(castle);
+        }
+
+        do Renderer.printNum(0, 11, cur);
+        do Renderer.printNum(0, 32, framesLeft);
+
+        // Visual castle HP bar at x = 132..195, y = 2..9 (scaled to avoid 16-bit overflow)
+        let max = maxCastleHp;
+        if (cur < 0) { let cur = 0; }
+        while (max > 500) {
+            let cur = cur / 10;
+            let max = max / 10;
+        }
+        if (max < 1) { let max = 1; }
+        let fill = (cur * 64) / max;
+        if ((castle.getHp() > 0) & (fill = 0)) { let fill = 1; }
+
+        do Screen.setColor(false);
+        do Screen.drawRectangle(132, 2, 195, 9);
+        do Screen.setColor(true);
+        do Screen.drawLine(132, 2, 195, 2);
+        do Screen.drawLine(132, 9, 195, 9);
+        do Screen.drawLine(132, 2, 132, 9);
+        do Screen.drawLine(195, 2, 195, 9);
+        if (fill > 0) {
+            do Screen.drawRectangle(132, 2, (132 + fill) - 1, 9);
+        }
+
+        // Per-cat cooldown numbers and ready indicator box on row 1
+        let i = 0;
+        while (i < UnitTable.numCats()) {
+            do Renderer.printNum(1, (i * 12) + 4, cooldowns[i]);
+            let boxX = (i * 96) + 74;
+            if ((boxX + 10) < 512) {
+                do Screen.setColor(false);
+                do Screen.drawRectangle(boxX, 13, boxX + 10, 19);
+                do Screen.setColor(true);
+                if (cooldowns[i] = 0) {
+                    do Screen.drawRectangle(boxX, 13, boxX + 10, 19);
+                } else {
+                    do Screen.drawLine(boxX, 13, boxX + 10, 13);
+                    do Screen.drawLine(boxX, 19, boxX + 10, 19);
+                    do Screen.drawLine(boxX, 13, boxX, 19);
+                    do Screen.drawLine(boxX + 10, 13, boxX + 10, 19);
+                }
+            }
+            let i = i + 1;
+        }
+        return;
+    }
+
+    /** Prints value at (row, col) padded with spaces to 5 characters, so shorter numbers erase longer ones. */
+    function void printNum(int row, int col, int value) {
+        var int digits, v;
+        let digits = 1;
+        let v = value;
+        while (v > 9) {
+            let v = v / 10;
+            let digits = digits + 1;
+        }
+        do Output.moveCursor(row, col);
+        do Output.printInt(value);
+        while (digits < 5) {
+            do Output.printChar(32);
+            let digits = digits + 1;
+        }
+        return;
+    }
+
+    /** Draws the level map: levelCount level markers with the one at index selected (1 and up) highlighted. */
+    function void drawWorldMap(int levelCount, int selected) {
+        var int i, step, nodeX, prevX, col;
+        do Screen.clearScreen();
+        do Screen.setColor(true);
+
+        // Decorative top and bottom borders
+        do Screen.drawRectangle(32, 24, 479, 27);
+        do Screen.drawRectangle(32, 224, 479, 227);
+
+        do Output.moveCursor(4, 20);
+        do Output.printString("BATTLE CATS - WORLD MAP");
+
+        // Compute horizontal spacing across x = 76..436
+        if (levelCount > 1) {
+            let step = 360 / (levelCount - 1);
+        } else {
+            let step = 0;
+        }
+
+        let i = 1;
+        while (~(i > levelCount)) {
+            if (levelCount = 1) {
+                let nodeX = 256;
+            } else {
+                let nodeX = 76 + ((i - 1) * step);
+            }
+
+            // Road connecting stages
+            if (i > 1) {
+                do Screen.drawLine(prevX + 12, 132, nodeX - 12, 132);
+                do Screen.drawLine(prevX + 12, 134, nodeX - 12, 134);
+            }
+
+            // Stage node circle and number label
+            do Screen.drawCircle(nodeX, 133, 11);
+            if (~(i = selected)) {
+                do Screen.setColor(false);
+                do Screen.drawCircle(nodeX, 133, 8);
+                do Screen.setColor(true);
+            }
+
+            let col = (nodeX / 8) - 1;
+            if (col < 0) { let col = 0; }
+            if (col > 60) { let col = 60; }
+            do Output.moveCursor(14, col);
+            do Output.printString("S");
+            do Output.printInt(i);
+
+            // Highlight selected stage with pointer triangle and selection frame
+            if (i = selected) {
+                do Screen.drawLine(nodeX - 6, 106, nodeX + 6, 106);
+                do Screen.drawLine(nodeX - 6, 106, nodeX, 115);
+                do Screen.drawLine(nodeX + 6, 106, nodeX, 115);
+                do Screen.drawLine(nodeX - 16, 118, nodeX + 16, 118);
+                do Screen.drawLine(nodeX - 16, 168, nodeX + 16, 168);
+                do Screen.drawLine(nodeX - 16, 118, nodeX - 16, 168);
+                do Screen.drawLine(nodeX + 16, 118, nodeX + 16, 168);
+            }
+
+            let prevX = nodeX;
+            let i = i + 1;
+        }
+
+        do Output.moveCursor(17, 26);
+        do Output.printString("[ Stage ");
+        do Output.printInt(selected);
+        do Output.printString(" ]");
+        do Output.moveCursor(19, 13);
+        do Output.printString("LEFT/RIGHT: select   SPACE: start   ESC: quit");
+        return;
+    }
+}
