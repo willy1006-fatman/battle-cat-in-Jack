@@ -1,284 +1,102 @@
-/**
- * Sprite drawing for units. Owner: B.
- * Draws Battle Cats style units (white fill with black outlines) and darker enemy units.
- * All coordinates stay strictly within [x, x + UnitTable.width(type) - 1] and [y, y + height(type) - 1].
- */
-class Sprites {
-
-    /** Sprite height in pixels for each unit type. */
-    function int height(int type) {
-        if (type = 0) { return 18; }
-        if (type = 1) { return 28; }
-        if (type = 2) { return 20; }
-        if (type = 3) { return 18; }
-        if (type = 4) { return 26; }
-        return 18;
-    }
-
-    /**
-     * Draws the sprite for (type, state, frame) with its top-left corner at (x, y).
-     */
-    function void draw(int type, int state, int frame, int x, int y) {
-        var int w, h;
-        let w = UnitTable.width(type);
-        let h = Sprites.height(type);
-
-        // Blink while dying
-        if (state = Unit.DYING()) {
-            if ((frame & 1) = 1) { return; }
+/** Clears the screen, resets caches, and draws fixed HUD labels. */
+    function void drawBackground() {
+        var int i;
+        let i = 0;
+        while (i < UnitTable.poolSize()) {
+            let lastX[i] = -1;
+            let i = i + 1;
         }
-
-        // Guard against out-of-bounds Screen calls
-        if ((x < 0) | ((x + w) > 512) | (y < 0) | ((y + h) > 256) | (w < 10) | (h < 10)) {
-            return;
+        let maxCastleHp = 0;
+        do Screen.clearScreen();
+        do Screen.setColor(true);
+        do Screen.drawLine(0, Renderer.groundY(), 511, Renderer.groundY());
+        do Output.moveCursor(0, 0);
+        do Output.printString("Castle HP:");
+        do Output.moveCursor(0, 24);
+        do Output.printString("Time:");
+        let i = 0;
+        while (i < UnitTable.numCats()) {
+            do Output.moveCursor(1, i * 12);
+            do Output.printString("[");
+            do Output.printInt(i + 1);
+            do Output.printString("]");
+            let i = i + 1;
         }
-
-        if (type = 0) {
-            do Sprites.drawBasicCat(x, y, w, h, state, frame);
-        } else {
-            if (type = 1) {
-                do Sprites.drawTankCat(x, y, w, h, state, frame);
-            } else {
-                if (type = 2) {
-                    do Sprites.drawAxeCat(x, y, w, h, state, frame);
-                } else {
-                    if (type = 3) {
-                        do Sprites.drawDoge(x, y, w, h, state, frame);
-                    } else {
-                        do Sprites.drawHeavyEnemy(x, y, w, h, state, frame);
-                    }
-                }
-            }
-        }
+        do Output.moveCursor(2, 0);
+        do Output.printString("[key] = frames until that cat can be deployed again");
         return;
     }
 
-    /** Clears the area a sprite covered with its top-left corner at (x, y). */
-    function void erase(int type, int x, int y) {
-        var int w, h;
-        let w = UnitTable.width(type);
-        let h = Sprites.height(type);
-        if ((x < 0) | ((x + w) > 512) | (y < 0) | ((y + h) > 256)) {
-            return;
+    /** Draws the castle and updates its damaged look based on current HP. */
+    function void drawCastle(Castle c) {
+        var int x, x2, top, bot, w, hp;
+        let x = c.getX();
+        let w = Castle.width();
+        let x2 = (x + w) - 1;
+        let bot = Renderer.groundY();
+        let top = bot - 60;
+        let hp = c.getHp();
+        if (hp > maxCastleHp) {
+            let maxCastleHp = hp;
         }
+
+        // Clear castle area before redrawing
         do Screen.setColor(false);
-        do Screen.drawRectangle(x, y, (x + w) - 1, (y + h) - 1);
+        do Screen.drawRectangle(x, top, x2, bot);
+
+        // Main tower & battlements
+        do Screen.setColor(true);
+        do Screen.drawRectangle(x + 2, top + 8, x2 - 2, bot);
+        do Screen.drawRectangle(x, top, x + 5, top + 8);
+        do Screen.drawRectangle(x + (w / 2) - 3, top, x + (w / 2) + 3, top + 8);
+        do Screen.drawRectangle(x2 - 5, top, x2, top + 8);
+
+        // White gate
+        do Screen.setColor(false);
+        do Screen.drawRectangle(x + (w / 2) - 4, bot - 16, x + (w / 2) + 4, bot);
+
+        // Cracks when HP drops below half
+        if (hp < (maxCastleHp / 2)) {
+            do Screen.drawLine(x + 4, top + 14, x + 10, top + 26);
+            do Screen.drawLine(x + 10, top + 26, x + 6, top + 36);
+        }
         return;
     }
 
-    /** Helper: draws a 1px black rectangle outline from (x1, y1) to (x2, y2). */
-    function void drawOutline(int x1, int y1, int x2, int y2) {
+    /** Updates HUD numbers and the visual castle HP bar (no string literals allowed). */
+    function void drawHud(Castle castle, Array cooldowns, int framesLeft) {
+        var int i, cur, max, fill;
+        let cur = castle.getHp();
+        do Renderer.printNum(0, 11, cur);
+        do Renderer.printNum(0, 30, framesLeft);
+
+        // Draw 60px castle HP bar between x=130 and x=189 on row 0
+        if (cur > maxCastleHp) { let maxCastleHp = cur; }
+        let max = maxCastleHp;
+        if (cur < 0) { let cur = 0; }
+        while (max > 500) {
+            let cur = cur / 10;
+            let max = max / 10;
+        }
+        if (max < 1) { let max = 1; }
+        let fill = (cur * 60) / max;
+        if ((castle.getHp() > 0) & (fill = 0)) { let fill = 1; }
+
+        do Screen.setColor(false);
+        do Screen.drawRectangle(130, 2, 189, 9);
         do Screen.setColor(true);
-        do Screen.drawLine(x1, y1, x2, y1);
-        do Screen.drawLine(x1, y2, x2, y2);
-        do Screen.drawLine(x1, y1, x1, y2);
-        do Screen.drawLine(x2, y1, x2, y2);
-        return;
-    }
-
-    /** Type 0: Basic Cat (round cat with pointy ears and chomp attack). */
-    function void drawBasicCat(int x, int y, int w, int h, int state, int frame) {
-        var int x2, y2, bodyTop, bodyBot, midX, eyeY, mouthY, step;
-        let x2 = (x + w) - 1;
-        let y2 = (y + h) - 1;
-        let bodyTop = y + 4;
-        let bodyBot = y2 - 3;
-        let midX = x + (w / 2);
-        let eyeY = bodyTop + 3;
-        let mouthY = eyeY + 3;
-        let step = (frame / 3) & 1;
-
-        do Screen.setColor(true);
-
-        // Pointy cat ears
-        do Screen.drawLine(x + 1, bodyTop, x + 3, y);
-        do Screen.drawLine(x + 3, y, x + 5, bodyTop);
-        do Screen.drawLine(x2 - 5, bodyTop, x2 - 3, y);
-        do Screen.drawLine(x2 - 3, y, x2 - 1, bodyTop);
-
-        // Rounded body outline
-        do Screen.drawLine(x + 2, bodyTop, x2 - 2, bodyTop);
-        do Screen.drawLine(x + 2, bodyBot, x2 - 2, bodyBot);
-        do Screen.drawLine(x + 1, bodyTop + 1, x + 1, bodyBot - 1);
-        do Screen.drawLine(x2 - 1, bodyTop + 1, x2 - 1, bodyBot - 1);
-
-        // Eyes and cheek whiskers
-        do Screen.drawLine(midX - 3, eyeY, midX - 3, eyeY + 1);
-        do Screen.drawLine(midX + 2, eyeY, midX + 2, eyeY + 1);
-        do Screen.drawPixel(x + 2, eyeY + 2);
-        do Screen.drawPixel(x2 - 2, eyeY + 2);
-
-        // Mouth and attack effect
-        if (state = Unit.ATTACKING()) {
-            do Screen.drawRectangle(midX - 2, mouthY, midX + 2, mouthY + 2);
-            do Screen.drawLine(x, mouthY - 2, x + 2, mouthY);
-            do Screen.drawLine(x, mouthY + 2, x + 2, mouthY);
-        } else {
-            do Screen.drawLine(midX - 2, mouthY, midX, mouthY + 1);
-            do Screen.drawLine(midX, mouthY + 1, midX + 2, mouthY);
+        do Screen.drawLine(130, 2, 189, 2);
+        do Screen.drawLine(130, 9, 189, 9);
+        do Screen.drawLine(130, 2, 130, 9);
+        do Screen.drawLine(189, 2, 189, 9);
+        if (fill > 0) {
+            do Screen.drawRectangle(130, 2, (130 + fill) - 1, 9);
         }
 
-        // Walking legs
-        do Screen.drawLine((x + 4) + step, bodyBot, x + 4, y2);
-        do Screen.drawLine((x2 - 4) - step, bodyBot, x2 - 4, y2);
-        return;
-    }
-
-    /** Type 1: Tank Cat (tall monolith body with stoic face and ground slam). */
-    function void drawTankCat(int x, int y, int w, int h, int state, int frame) {
-        var int x2, y2, bodyTop, bodyBot, midX, eyeY, step;
-        let x2 = (x + w) - 1;
-        let y2 = (y + h) - 1;
-        let bodyTop = y + 3;
-        let bodyBot = y2 - 3;
-        let midX = x + (w / 2);
-        let eyeY = bodyTop + 4;
-        let step = (frame / 3) & 1;
-
-        do Screen.setColor(true);
-
-        // Tiny ears on top
-        do Screen.drawLine(x + 2, bodyTop, x + 3, y);
-        do Screen.drawLine(x + 3, y, x + 4, bodyTop);
-        do Screen.drawLine(x2 - 4, bodyTop, x2 - 3, y);
-        do Screen.drawLine(x2 - 3, y, x2 - 2, bodyTop);
-
-        // Tall rectangular body
-        do Sprites.drawOutline(x + 2, bodyTop, x2 - 2, bodyBot);
-
-        // Stoic face
-        do Screen.drawRectangle(midX - 3, eyeY, midX - 2, eyeY + 1);
-        do Screen.drawRectangle(midX + 2, eyeY, midX + 3, eyeY + 1);
-        do Screen.drawLine(midX - 2, eyeY + 4, midX + 2, eyeY + 4);
-
-        // Ground slam shockwave on attack
-        if (state = Unit.ATTACKING()) {
-            do Screen.drawLine(x, y2 - 1, x + 2, y2 - 4);
-            do Screen.drawLine(x2, y2 - 1, x2 - 2, y2 - 4);
+        let i = 0;
+        while (i < UnitTable.numCats()) {
+            do Renderer.printNum(1, (i * 12) + 4, cooldowns[i]);
+            let i = i + 1;
         }
-
-        // Stubby legs
-        do Screen.drawLine((x + 4) + step, bodyBot, x + 4, y2);
-        do Screen.drawLine((x2 - 4) - step, bodyBot, x2 - 4, y2);
         return;
     }
-
-    /** Type 2: Axe Cat (horned cap warrior with swinging axe). */
-    function void drawAxeCat(int x, int y, int w, int h, int state, int frame) {
-        var int x2, y2, bodyTop, bodyBot, midX, eyeY, step;
-        let x2 = (x + w) - 1;
-        let y2 = (y + h) - 1;
-        let bodyTop = y + 5;
-        let bodyBot = y2 - 3;
-        let midX = x + (w / 2);
-        let eyeY = bodyTop + 4;
-        let step = (frame / 3) & 1;
-
-        do Screen.setColor(true);
-
-        // Cat ears + warrior helmet horns
-        do Screen.drawLine(x + 2, bodyTop, x + 3, y + 1);
-        do Screen.drawLine(x + 3, y + 1, x + 5, bodyTop);
-        do Screen.drawLine(x2 - 5, bodyTop, x2 - 3, y + 1);
-        do Screen.drawLine(x2 - 3, y + 1, x2 - 2, bodyTop);
-
-        // Body & helmet brow band
-        do Sprites.drawOutline(x + 2, bodyTop, x2 - 2, bodyBot);
-        do Screen.drawLine(x + 2, bodyTop + 2, x2 - 2, bodyTop + 2);
-
-        // Fierce eyes & mouth
-        do Screen.drawPixel(midX - 2, eyeY);
-        do Screen.drawPixel(midX + 2, eyeY);
-        do Screen.drawLine(midX - 2, eyeY + 3, midX + 2, eyeY + 3);
-
-        // Axe weapon (vertical when walking, swung down when attacking)
-        if (state = Unit.ATTACKING()) {
-            do Screen.drawLine(x, bodyTop + 5, x + 5, bodyTop + 5);
-            do Screen.drawRectangle(x, bodyTop + 3, x + 2, bodyTop + 7);
-        } else {
-            do Screen.drawLine(x + 1, y + 2, x + 1, bodyBot - 1);
-            do Screen.drawRectangle(x, y + 2, x + 2, y + 5);
-        }
-
-        // Legs
-        do Screen.drawLine((x + 4) + step, bodyBot, x + 4, y2);
-        do Screen.drawLine((x2 - 4) - step, bodyBot, x2 - 4, y2);
-        return;
-    }
-
-    /** Type 3: Enemy Doge (square snout dog with angry brows and tail). */
-    function void drawDoge(int x, int y, int w, int h, int state, int frame) {
-        var int x2, y2, bodyTop, bodyBot, midX, eyeY, step;
-        let x2 = (x + w) - 1;
-        let y2 = (y + h) - 1;
-        let bodyTop = y + 4;
-        let bodyBot = y2 - 3;
-        let midX = x + (w / 2);
-        let eyeY = bodyTop + 3;
-        let step = (frame / 3) & 1;
-
-        do Screen.setColor(true);
-
-        // Dark dog ears
-        do Screen.drawRectangle(x + 2, y + 1, x + 4, bodyTop);
-        do Screen.drawRectangle(x2 - 4, y + 1, x2 - 2, bodyTop);
-
-        // Blocky body & tail
-        do Sprites.drawOutline(x + 1, bodyTop, x2 - 1, bodyBot);
-        do Screen.drawLine(x, bodyTop + 2, x + 1, bodyTop);
-
-        // Angry brows & eyes
-        do Screen.drawLine(midX - 4, eyeY - 1, midX - 2, eyeY);
-        do Screen.drawLine(midX + 4, eyeY - 1, midX + 2, eyeY);
-        do Screen.drawPixel(midX - 2, eyeY + 1);
-        do Screen.drawPixel(midX + 2, eyeY + 1);
-
-        // Snout / biting jaw
-        if (state = Unit.ATTACKING()) {
-            do Screen.drawRectangle(midX - 2, eyeY + 3, x2 - 1, bodyBot - 1);
-        } else {
-            do Sprites.drawOutline(midX - 2, eyeY + 3, midX + 3, bodyBot - 1);
-        }
-
-        // Four dog paws
-        do Screen.drawLine((x + 3) + step, bodyBot, x + 3, y2);
-        do Screen.drawLine((x2 - 3) - step, bodyBot, x2 - 3, y2);
-        return;
-    }
-
-    /** Type 4+: Heavy Enemy (bulky Hippoe-style beast with dark back and wide jaw). */
-    function void drawHeavyEnemy(int x, int y, int w, int h, int state, int frame) {
-        var int x2, y2, bodyTop, bodyBot, midX, step;
-        let x2 = (x + w) - 1;
-        let y2 = (y + h) - 1;
-        let bodyTop = y + 2;
-        let bodyBot = y2 - 4;
-        let midX = x + (w / 2);
-        let step = (frame / 4) & 1;
-
-        do Screen.setColor(true);
-
-        // Heavy body with dark top armor
-        do Sprites.drawOutline(x + 1, bodyTop, x2 - 1, bodyBot);
-        do Screen.drawRectangle(x + 1, bodyTop, x2 - 1, bodyTop + 3);
-
-        // Eye
-        do Screen.drawRectangle(midX + 1, bodyTop + 5, midX + 2, bodyTop + 6);
-
-        // Huge jaw (opens wide on attack)
-        if (state = Unit.ATTACKING()) {
-            do Screen.drawRectangle(midX - 2, bodyTop + 9, x2 - 1, bodyBot - 2);
-            do Screen.setColor(false);
-            do Screen.drawPixel(midX, bodyTop + 10);
-            do Screen.drawPixel(x2 - 3, bodyTop + 10);
-            do Screen.setColor(true);
-        } else {
-            do Screen.drawLine(midX - 2, bodyBot - 5, x2 - 1, bodyBot - 5);
-        }
-
-        // Thick pillar legs
-        do Screen.drawRectangle((x + 3) + step, bodyBot, (x + 4) + step, y2);
-        do Screen.drawRectangle((x2 - 4) - step, bodyBot, (x2 - 3) - step, y2);
-        return;
-    }
-}
