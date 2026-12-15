@@ -7,6 +7,8 @@ class Renderer {
     static Array lastX, lastType, lastCooldowns;
     static int maxCastleHp, lastCastleHp, lastFramesLeft;
     static int lastOverheadFill, lastHudFill;
+    // >> [NEW] caches for the money number and the selected-cat marker (-1 = nothing drawn yet)
+    static int lastMoney, lastSelected;
 
     /** Allocates per-slot and HUD caches. Call once at program start. */
     function void init() {
@@ -36,6 +38,9 @@ class Renderer {
         let lastFramesLeft = -1;
         let lastOverheadFill = -1;
         let lastHudFill = -1;
+        // >> [NEW] reset the two new caches
+        let lastMoney = -1;
+        let lastSelected = -1;
         return;
     }
 
@@ -61,6 +66,9 @@ class Renderer {
         let lastFramesLeft = -1;
         let lastOverheadFill = -1;
         let lastHudFill = -1;
+        // >> [NEW] reset the two new caches, so the first drawMoney and drawSelection after a background redraw really draw
+        let lastMoney = -1;
+        let lastSelected = -1;
 
         do Screen.clearScreen();
         do Screen.setColor(true);
@@ -79,16 +87,26 @@ class Renderer {
         do Output.printString("Castle HP:");
         do Output.moveCursor(0, 26);
         do Output.printString("Time:");
+        // >> [NEW] label for the money number (drawMoney prints the number at row 0, column 47)
+        do Output.moveCursor(0, 40);
+        do Output.printString("Money:");
         let i = 0;
         while (i < UnitTable.numCats()) {
             do Output.moveCursor(1, i * 12);
             do Output.printString("[");
             do Output.printInt(i + 1);
             do Output.printString("]");
+            // >> [NEW] price of this cat under its label (drawn once; prices never change during a battle)
+            do Output.moveCursor(2, i * 12);
+            do Output.printString("$");
+            do Output.printInt(UnitTable.cost(i));
             let i = i + 1;
         }
-        do Output.moveCursor(2, 0);
-        do Output.printString("[key] = frames until that cat can be deployed again");
+        // >> [CHANGED] row 2 now holds the prices, so the legend moved below the HUD divider (rows 4 and 5) and gained the new keys
+        do Output.moveCursor(4, 0);
+        do Output.printString("[n] = cooldown frames   * = selected cat   $ = price");
+        do Output.moveCursor(5, 0);
+        do Output.printString("Keys: 1-5 select, SPACE deploy, P pause");
         return;
     }
 
@@ -225,6 +243,56 @@ class Renderer {
                 do Screen.drawLine(boxX + 10, 13, boxX + 10, 19);
             }
         }
+        return;
+    }
+
+    // >> [NEW] same style as drawCooldownSlot: redraw only when the value changed
+    /** Updates ONLY the money number (row 0, column 47) when it changed since last call. */
+    function void drawMoney(int money) {
+        if (money = lastMoney) {
+            return;
+        }
+        do Renderer.printNum(0, 47, money);
+        let lastMoney = money;
+        return;
+    }
+
+    // >> [NEW] marker sits in the free column between a cat's "[n]" label and its cooldown number
+    /** Updates ONLY the selection marker: "*" after the selected cat's label, blank after the others. Redraws only when the selection changed. */
+    function void drawSelection(int selected) {
+        var int i;
+        if (selected = lastSelected) {
+            return;
+        }
+        let i = 0;
+        while (i < UnitTable.numCats()) {
+            do Output.moveCursor(1, (i * 12) + 3);
+            if (i = selected) {
+                do Output.printChar(42);
+            } else {
+                do Output.printChar(32);
+            }
+            let i = i + 1;
+        }
+        let lastSelected = selected;
+        return;
+    }
+
+    // >> [NEW] pause overlay on rows 6 and 7 (y 66 to 87): clear of the HUD, the castle and the units
+    /** Shows the pause message. Called once when the battle pauses (the strings are only created that once). */
+    function void drawPause() {
+        do Output.moveCursor(6, 28);
+        do Output.printString("PAUSED");
+        do Output.moveCursor(7, 20);
+        do Output.printString("P: resume    ESC: quit");
+        return;
+    }
+
+    // >> [NEW] erases exactly what drawPause drew
+    /** Erases the pause message (y 66 to 87) so nothing is left behind when the battle resumes. */
+    function void clearPause() {
+        do Screen.setColor(false);
+        do Screen.drawRectangle(0, 66, 511, 87);
         return;
     }
 

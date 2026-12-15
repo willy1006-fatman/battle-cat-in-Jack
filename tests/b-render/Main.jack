@@ -1,10 +1,14 @@
-/** Test Main for B: draws the background, castle, HUD and two walking cats. Build with tools/run_test.sh b-render. */
+/**
+ * Test Main for B: draws the background, castle, HUD (castle HP bars, time, cooldown slots, money, selection marker),
+ * two walking cats and the pause message (frame 100, 1.5 seconds, then erased). The castle loses 10 HP every 8 frames
+ * so the HP bars update; cooldown slot 0 counts down. Build with tools/run_test.sh b-render.
+ */
 class Main {
     function void main() {
         var Array units, cooldowns;
         var Unit u;
         var Castle castle;
-        var int i, n, frame;
+        var int i, n, frame, money;
 
         do UnitTable.init();
         do Renderer.init();
@@ -28,6 +32,7 @@ class Main {
             let i = i + 1;
         }
         let castle = Castle.new(500);
+        let money = 0;
 
         do Renderer.drawBackground();
         do Renderer.drawCastle(castle);
@@ -40,8 +45,18 @@ class Main {
                 if (u.isActive()) { do u.update(castle); }
                 let i = i + 1;
             }
+            let money = money + 5;
+            if ((frame & 7) = 0) { do castle.takeDamage(10); }
+            if (frame < 60) { let cooldowns[0] = 60 - frame; } else { let cooldowns[0] = 0; }
             do Renderer.drawUnits(units, n);
             do Renderer.drawHud(castle, cooldowns, 300 - frame);
+            do Renderer.drawMoney(money);
+            do Renderer.drawSelection(1);
+            if (frame = 100) {
+                do Renderer.drawPause();
+                do Sys.wait(1500);
+                do Renderer.clearPause();
+            }
             do Sys.wait(30);
             let frame = frame + 1;
         }

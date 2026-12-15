@@ -38,28 +38,20 @@ class Battle {
         var Array units, cooldowns;
         var Castle castle;
         var Unit u;
+        // >> [CHANGED] lastHp is gone: B's drawHud now updates the castle HP bars by itself when the HP changes
         var int n, i, key, slot, frame, result, money, selected, paid;
 
         // ---- setup ----
         let n = UnitTable.poolSize();
-        let units = Array.new(n);
-        let i = 0;
-        while (i < n) {
-            let units[i] = Unit.new();
-            let i = i + 1;
-        }
-        let cooldowns = Array.new(UnitTable.numCats());
-        let i = 0;
-        while (i < UnitTable.numCats()) {
-            let cooldowns[i] = 0;
-            let i = i + 1;
-        }
+        let units = Battle.makePool(n);
+        let cooldowns = Battle.makeCooldowns();
         let castle = Castle.new(Castle.hpFor(level));
         let money = Battle.startMoney();
         let selected = 0;
 
         do Anim.playIntro(level);
         do Renderer.drawBackground();
+        // >> [CHANGED] drawCastle runs ONCE, right after drawBackground (which resets B's HP caches). Later damage only touches the HP bars.
         do Renderer.drawCastle(castle);
 
         // ---- main loop: one iteration = one frame ----
@@ -94,8 +86,13 @@ class Battle {
             }
 
             // 4. drawing
+            // >> [CHANGED] no castle redraw here any more (a full redraw is expensive and would reset B's caches)
             do Renderer.drawUnits(units, n);
-            do Renderer.drawHud(castle, cooldowns, Battle.timeLimit() - frame, money, selected);
+            // >> [CHANGED] drawHud has B's 3-argument form: castle HP number and bars, time left, cooldown slots
+            do Renderer.drawHud(castle, cooldowns, Battle.timeLimit() - frame);
+            // >> [NEW] money and the selection marker have their own calls; each one redraws only when its value changed
+            do Renderer.drawMoney(money);
+            do Renderer.drawSelection(selected);
 
             // 5. win / lose
             if (result = Battle.RUNNING()) {
@@ -111,6 +108,42 @@ class Battle {
         }
 
         // ---- cleanup: Jack has no garbage collector ----
+        do Battle.disposePool(units, n);
+        do cooldowns.dispose();
+        do castle.dispose();
+        return result;
+    }
+
+    /** Creates the unit pool: an array of n inactive Units. */
+    function Array makePool(int n) {
+        var Array units;
+        var int i;
+        let units = Array.new(n);
+        let i = 0;
+        while (i < n) {
+            let units[i] = Unit.new();
+            let i = i + 1;
+        }
+        return units;
+    }
+
+    /** Creates the cooldown array: one counter per cat type in use, all 0 (ready to deploy). */
+    function Array makeCooldowns() {
+        var Array cooldowns;
+        var int i;
+        let cooldowns = Array.new(UnitTable.numCats());
+        let i = 0;
+        while (i < UnitTable.numCats()) {
+            let cooldowns[i] = 0;
+            let i = i + 1;
+        }
+        return cooldowns;
+    }
+
+    /** Disposes the first n units of the pool and then the pool array itself. */
+    function void disposePool(Array units, int n) {
+        var int i;
+        var Unit u;
         let i = 0;
         while (i < n) {
             let u = units[i];
@@ -118,9 +151,7 @@ class Battle {
             let i = i + 1;
         }
         do units.dispose();
-        do cooldowns.dispose();
-        do castle.dispose();
-        return result;
+        return;
     }
 
     /**

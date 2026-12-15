@@ -1,6 +1,7 @@
 /**
- * Test Main for C: checks the cooldown and deploy rules, then runs the map and result screens.
- * Build with tools/run_test.sh c-flow. Expected first lines: 1, 0, 1.
+ * Test Main for C: checks the deploy rules (price, cooldown, pool), then runs the map and result screens.
+ * Build with tools/run_test.sh c-flow. Expected first lines with the placeholder table: 100, -1, 100, -1, -1.
+ * The pause function needs the keyboard, so test it by hand inside the real game (see docs/interfaces.md).
  */
 class Main {
     function void main() {
@@ -12,25 +13,15 @@ class Main {
         do Input.init();
 
         let n = UnitTable.poolSize();
-        let units = Array.new(n);
-        let i = 0;
-        while (i < n) {
-            let units[i] = Unit.new();
-            let i = i + 1;
-        }
-        let cooldowns = Array.new(UnitTable.numCats());
-        let i = 0;
-        while (i < UnitTable.numCats()) {
-            let cooldowns[i] = 0;
-            let i = i + 1;
-        }
+        let units = Battle.makePool(n);
+        let cooldowns = Battle.makeCooldowns();
 
-        do Output.printString("deploy cat 0 (expect 1): ");
-        if (Battle.trySpawnCat(units, n, cooldowns, 0)) { do Output.printInt(1); } else { do Output.printInt(0); }
+        do Output.printString("deploy cat 0 with 1000 money (expect price 100): ");
+        do Output.printInt(Battle.trySpawnCat(units, n, cooldowns, 1000, 0));
         do Output.println();
 
-        do Output.printString("deploy again at once (expect 0): ");
-        if (Battle.trySpawnCat(units, n, cooldowns, 0)) { do Output.printInt(1); } else { do Output.printInt(0); }
+        do Output.printString("deploy again at once (expect -1, cooldown): ");
+        do Output.printInt(Battle.trySpawnCat(units, n, cooldowns, 1000, 0));
         do Output.println();
 
         let i = 0;
@@ -38,10 +29,18 @@ class Main {
             do Battle.tickCooldowns(cooldowns);
             let i = i + 1;
         }
-        do Output.printString("deploy after cooldown (expect 1): ");
-        if (Battle.trySpawnCat(units, n, cooldowns, 0)) { do Output.printInt(1); } else { do Output.printInt(0); }
+        do Output.printString("deploy after cooldown (expect 100): ");
+        do Output.printInt(Battle.trySpawnCat(units, n, cooldowns, 1000, 0));
         do Output.println();
-        do Sys.wait(2500);
+
+        do Output.printString("cat 1 with 0 money (expect -1): ");
+        do Output.printInt(Battle.trySpawnCat(units, n, cooldowns, 0, 1));
+        do Output.println();
+
+        do Output.printString("cat 4 is not in use (expect -1): ");
+        do Output.printInt(Battle.trySpawnCat(units, n, cooldowns, 1000, 4));
+        do Output.println();
+        do Sys.wait(3000);
 
         let level = WorldMap.run();
         if (level > 0) {
