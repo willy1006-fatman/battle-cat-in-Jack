@@ -1,41 +1,104 @@
 /**
- * Test Main for A: exercises Unit, UnitTable and Castle without any drawing. Build with tools/run_test.sh a-combat.
- * Expected with the placeholder rules: x grows by the cat speed each frame and stops at castle x minus cat width.
+ * Test Main for A: exercises Unit, UnitTable and Castle without any drawing.
+ * Build with: python tools/run_test.py a-combat (or ./tools/run_test.sh a-combat).
  */
 class Main {
+    function void step(Unit u, Castle c, int frames) {
+        var int i;
+        let i = 0;
+        while (i < frames) {
+            do u.update(c);
+            let i = i + 1;
+        }
+        return;
+    }
+
+    function void printResult(boolean ok) {
+        if (ok) {
+            do Output.printString("PASS");
+        }
+        else {
+            do Output.printString("FAIL");
+        }
+        do Output.println();
+        return;
+    }
+
     function void main() {
         var Unit cat;
         var Castle castle;
-        var int i;
+        var boolean ok;
 
         do UnitTable.init();
-        let castle = Castle.new(500);
+        let castle = Castle.new(Castle.hpFor(1));
         let cat = Unit.new();
         do cat.spawn(0);
 
-        do Output.printString("x after 20 frames: ");
-        let i = 0;
-        while (i < 20) {
-            do cat.update(castle);
-            let i = i + 1;
-        }
+        // 1. Walk 20 frames: x = 20 * 3 = 60, state = WALK
+        do Main.step(cat, castle, 20);
+        do Output.printString("1. Walk (x=60): ");
         do Output.printInt(cat.getX());
-        do Output.println();
+        do Output.printString(" -> ");
+        let ok = (cat.getX() = 60) & (cat.getState() = Unit.WALK());
+        do Main.printResult(ok);
 
-        do Output.printString("x after 150 more (should stop at castle): ");
-        let i = 0;
-        while (i < 150) {
-            do cat.update(castle);
-            let i = i + 1;
-        }
+        // 2. Walk 130 more frames (total 150): stop at 472 - 16 - 8 = 448, state = ATTACK
+        do Main.step(cat, castle, 130);
+        do Output.printString("2. Reach range (x=448): ");
         do Output.printInt(cat.getX());
-        do Output.println();
+        do Output.printString(" -> ");
+        let ok = (cat.getX() = 448) & (cat.getState() = Unit.ATTACK());
+        do Main.printResult(ok);
 
-        do castle.takeDamage(200);
-        do Output.printString("castle hp after 200 damage: ");
+        // 3. First hit on next frame (hp 500 -> 490), then 19 frames cooldown, second hit on 20th (hp -> 480)
+        do Main.step(cat, castle, 1);
+        let ok = (castle.getHp() = 490);
+        do Main.step(cat, castle, 19);
+        let ok = ok & (castle.getHp() = 490);
+        do Main.step(cat, castle, 1);
+        let ok = ok & (castle.getHp() = 480);
+        do Output.printString("3. Attack interval (hp=480): ");
         do Output.printInt(castle.getHp());
-        do Output.println();
-        do Output.printString("done");
+        do Output.printString(" -> ");
+        do Main.printResult(ok);
+
+        // 4. Lifetime end at frame 350 (179 more frames): state = DYING, 10 total hits -> hp = 400
+        do Main.step(cat, castle, 179);
+        let ok = (cat.getState() = Unit.DYING()) & cat.isActive() & (castle.getHp() = 400);
+        do Output.printString("4. Lifetime -> DYING (hp=400): ");
+        do Output.printInt(castle.getHp());
+        do Output.printString(" -> ");
+        do Main.printResult(ok);
+
+        // 5. Dying lasts dyingFrames() (10 frames) -> state = DEAD, inactive
+        do Main.step(cat, castle, UnitTable.dyingFrames());
+        let ok = (cat.getState() = Unit.DEAD()) & (~cat.isActive());
+        do Output.printString("5. DYING -> DEAD: ");
+        do Main.printResult(ok);
+
+        // 6. Pool reuse with type 1 (speed=2, range=24 -> stopX=432, dmg=30)
+        do cat.spawn(1);
+        do Main.step(cat, castle, 216);
+        let ok = (cat.getX() = 432) & (cat.getState() = Unit.ATTACK());
+        do Main.step(cat, castle, 1);
+        let ok = ok & (castle.getHp() = 370);
+        do Output.printString("6. Reuse type 1 (x=432, hp=370): ");
+        do Main.printResult(ok);
+
+        // 7. Castle overkill clamping and isDestroyed
+        do castle.takeDamage(999);
+        let ok = (castle.getHp() = 0) & castle.isDestroyed();
+        do Output.printString("7. Castle destroy (hp=0): ");
+        do Main.printResult(ok);
+
+        // 8. Cost table check
+        let ok = (UnitTable.cost(0) = 100) & (UnitTable.cost(1) = 250);
+        do Output.printString("8. Cost table: ");
+        do Main.printResult(ok);
+
+        do cat.dispose();
+        do castle.dispose();
+        do Output.printString("All A-combat tests finished.");
         return;
     }
 }

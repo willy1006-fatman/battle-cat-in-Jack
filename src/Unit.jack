@@ -61,17 +61,20 @@ class Unit {
     method int getFrame() { return frame; }
 
     /**
-     * Advances this unit by one frame. castle is the target. A decides the rules: walk until in range, then attack
-     * every UnitTable.attackInterval frames with castle.takeDamage(UnitTable.attack(type)), and switch to DYING when
-     * the lifetime is used up. Placeholder body: counts lifetime, walks, stops at the castle, never attacks.
+     * Advances this unit by one frame. castle is the target.
+     * Walks until within UnitTable.range(type) of the castle, then attacks every UnitTable.attackInterval(type)
+     * frames with castle.takeDamage(UnitTable.attack(type)). Switches to DYING when lifetime runs out,
+     * and becomes DEAD (inactive) after UnitTable.dyingFrames() frames.
      */
     method void update(Castle castle) {
+        var int stopX;
+
         if (~active) { return; }
-        let frame = frame + 1;
 
         if (state = Unit.DYING()) {
             let timer = timer + 1;
-            if (timer > UnitTable.dyingFrames()) {
+            let frame = frame + 1;
+            if (~(timer < UnitTable.dyingFrames())) {
                 let state = Unit.DEAD();
                 let active = false;
             }
@@ -86,11 +89,34 @@ class Unit {
             return;
         }
 
-        // TODO(A): when the castle is within UnitTable.range(type): state ATTACK, hit on the attack interval.
-        let x = x + UnitTable.speed(type);
-        if ((x + UnitTable.width(type)) > castle.getX()) {
-            let x = castle.getX() - UnitTable.width(type);
+        if (state = Unit.WALK()) {
+            let stopX = (castle.getX() - UnitTable.width(type)) - UnitTable.range(type);
+            if (stopX < 0) {
+                let stopX = 0;
+            }
+            let x = x + UnitTable.speed(type);
+            if (~(x < stopX)) {
+                let x = stopX;
+                let state = Unit.ATTACK();
+                let frame = 0;
+                let atkCooldown = 1;
+            }
+            else {
+                let frame = frame + 1;
+            }
+            return;
         }
+
+        if (state = Unit.ATTACK()) {
+            let frame = frame + 1;
+            let atkCooldown = atkCooldown - 1;
+            if (atkCooldown < 1) {
+                do castle.takeDamage(UnitTable.attack(type));
+                let atkCooldown = UnitTable.attackInterval(type);
+            }
+            return;
+        }
+
         return;
     }
 

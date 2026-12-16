@@ -8,13 +8,21 @@ class Castle {
     /** Width of the castle in pixels. */
     function int width() { return 40; }
 
-    /** Starting HP of the castle for a level (1 and up). Placeholder number. */
-    function int hpFor(int level) { return 500; }
+    /** Starting HP of the castle for a level (1 and up). */
+    function int hpFor(int level) {
+        if (level < 1) { return 500; }
+        return 300 + (level * 200);
+    }
 
     /** Creates a castle with full HP. */
     constructor Castle new(int aMaxHp) {
-        let maxHp = aMaxHp;
-        let hp = aMaxHp;
+        if (aMaxHp < 0) {
+            let maxHp = 0;
+        }
+        else {
+            let maxHp = aMaxHp;
+        }
+        let hp = maxHp;
         return this;
     }
 
@@ -29,6 +37,7 @@ class Castle {
 
     /** Subtracts dmg, never below 0. */
     method void takeDamage(int dmg) {
+        if (dmg < 1) { return; }
         let hp = hp - dmg;
         if (hp < 0) { let hp = 0; }
         return;

@@ -1,6 +1,6 @@
 /**
  * Stat tables for the cat types, plus global limits. Owner: A.
- * Call init() once at start. Values below are PLACEHOLDERS: replace them with docs/balance.md.
+ * Call init() once at start. Values match docs/balance.md.
  * Cat ids are 0 to maxCatTypes() - 1. Only the first numCats() are in use now; the rest are reserved rows.
  * To add a cat: fill its row in init(), then raise numCats() by one. Ids never shift.
  * Time is counted in frames, distance in pixels, prices in money units.
@@ -27,9 +27,9 @@ class UnitTable {
             let i = i + 1;
         }
 
-        //                  type cost cooldown speed attack range interval width lifetime
-        do UnitTable.set(0, 100,  30, 2,  8, 8, 20, 16, 400);
-        do UnitTable.set(1, 250,  60, 1, 25, 8, 30, 16, 900);
+        //                type cost cooldown speed attack range interval width lifetime
+        do UnitTable.set(0,   100, 45,      3,    10,    8,    20,      16,   350);
+        do UnitTable.set(1,   250, 90,      2,    30,    24,   35,      16,   500);
         // Reserved cat types 2 to 4: add a row here, then raise numCats().
         return;
     }
@@ -54,7 +54,7 @@ class UnitTable {
     function int maxCatTypes() { return 5; }
 
     /** Size of the shared unit pool: most cats that can be on screen at once. */
-    function int poolSize() { return 3; }
+    function int poolSize() { return 4; }
 
     /** Frames the disappearing animation lasts (a Unit stays DYING that long). */
     function int dyingFrames() { return 10; }
