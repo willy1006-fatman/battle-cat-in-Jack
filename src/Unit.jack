@@ -1,10 +1,12 @@
 /**
  * One deployed cat. Units live in a fixed pool created by Battle and are re-used with spawn(); never new/dispose
  * them mid-battle. Owner: A. Stats come from UnitTable; B draws a unit from getType(), getState(), getFrame() and getX().
- * A cat spawns at the right edge, walks left toward the enemy castle on the left, attacks it, and leaves when its lifetime runs out.
+ * A cat spawns at the right edge, walks left toward the enemy castle on the left, and keeps attacking it until the battle ends.
+ * Cats have no lifetime: once deployed they stay on the field. DYING and DEAD are kept for a future cause of death.
+ * Each cat also has a depth (0 = front lane, larger = further back), chosen by Battle at spawn; B draws deeper cats higher up.
  */
 class Unit {
-    field int type, x, state, timer, atkCooldown, frame, life;
+    field int type, x, state, timer, atkCooldown, frame, depth;
     field boolean active;
 
     /** State: walking toward the castle. */
@@ -13,7 +15,7 @@ class Unit {
     /** State: attacking the castle (windup, hit or cooldown). */
     function int ATTACK() { return 1; }
 
-    /** State: lifetime over, playing the leaving animation. Lasts UnitTable.dyingFrames() frames. */
+    /** State: playing the leaving animation (nothing triggers it yet). Lasts UnitTable.dyingFrames() frames. */
     function int DYING() { return 2; }
 
     /** State: finished, the pool slot is free again. */
@@ -27,21 +29,21 @@ class Unit {
         let timer = 0;
         let atkCooldown = 0;
         let frame = 0;
-        let life = 0;
+        let depth = 0;
         let active = false;
         return this;
     }
 
-    /** (Re)initialises this slot as a fresh cat of aType at the right edge: state WALK, full lifetime, active. */
-    method void spawn(int aType) {
+    /** (Re)initialises this slot as a fresh cat of aType at the right edge in lane aDepth (0 = front): state WALK, active. */
+    method void spawn(int aType, int aDepth) {
         let type = aType;
+        let depth = aDepth;
         let x = 512 - UnitTable.width(aType);
         if (x < 0) { let x = 0; }
         let state = Unit.WALK();
         let timer = 0;
         let atkCooldown = 0;
         let frame = 0;
-        let life = UnitTable.lifetime(aType);
         let active = true;
         return;
     }
@@ -54,6 +56,9 @@ class Unit {
 
     /** Left edge in pixels (0 to 511). B derives y from Renderer.groundY(). */
     method int getX() { return x; }
+
+    /** Depth lane given at spawn: 0 is the front, larger is further back. Only affects drawing. */
+    method int getDepth() { return depth; }
 
     /** One of WALK, ATTACK, DYING, DEAD. */
     method int getState() { return state; }
@@ -78,14 +83,6 @@ class Unit {
                 let state = Unit.DEAD();
                 let active = false;
             }
-            return;
-        }
-
-        let life = life - 1;
-        if (life < 1) {
-            let state = Unit.DYING();
-            let timer = 0;
-            let frame = 0;
             return;
         }
 

@@ -21,10 +21,10 @@ class Anim {
         }
 
         do Output.moveCursor(9, 27);
-        do Output.printString("STAGE ");
+        do Renderer.say("STAGE ");
         do Output.printInt(level);
         do Output.moveCursor(11, 25);
-        do Output.printString("BATTLE START!");
+        do Renderer.say("BATTLE START!");
 
         do Sys.wait(650);
         do Screen.clearScreen();
@@ -62,7 +62,7 @@ class Anim {
         do Screen.drawRectangle(152, 62, 359, 65);
         do Screen.drawRectangle(152, 102, 359, 105);
         do Output.moveCursor(7, 27);
-        do Output.printString("VICTORY!");
+        do Renderer.say("VICTORY!");
         do Sys.wait(800);
         return;
     }
@@ -89,7 +89,7 @@ class Anim {
         }
 
         do Output.moveCursor(8, 27);
-        do Output.printString("DEFEAT...");
+        do Renderer.say("DEFEAT...");
         do Sys.wait(800);
         return;
     }

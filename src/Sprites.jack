@@ -3,14 +3,16 @@
  * Player cats (types 0-2) spawn on the right and face LEFT toward the enemy castle.
  * Enemy units (types 3-4) spawn on the left and face RIGHT toward the player side.
  * All coordinates stay strictly within [x, x + UnitTable.width(type) - 1] and [y, y + height(type) - 1].
+ * Cats are drawn with 2 px lines. Each cat first fills its body (and ears) with white, then draws its lines, so a cat in
+ * front hides the lines of a cat behind it. Renderer.drawUnits draws from the back lane to the front lane for this.
  */
 class Sprites {
 
     /** Sprite height in pixels for each unit type. */
     function int height(int type) {
-        if (type = 0) { return 18; }
-        if (type = 1) { return 28; }
-        if (type = 2) { return 20; }
+        if (type = 0) { return 22; }
+        if (type = 1) { return 32; }
+        if (type = 2) { return 24; }
         if (type = 3) { return 18; }
         if (type = 4) { return 26; }
         return 18;
@@ -83,130 +85,157 @@ class Sprites {
         return;
     }
 
-    /** Type 0: Basic Cat facing LEFT (tail on right, chomp and slash on left). */
+    /** Helper: a 2 px thick line, the line from (x1, y1) to (x2, y2) plus the same line one pixel lower. */
+    function void thickLine(int x1, int y1, int x2, int y2) {
+        do Screen.drawLine(x1, y1, x2, y2);
+        do Screen.drawLine(x1, y1 + 1, x2, y2 + 1);
+        return;
+    }
+
+    /** Helper: a 2 px thick black rectangle outline from (x1, y1) to (x2, y2) (x1 + 3 < x2, y1 + 3 < y2). */
+    function void thickBox(int x1, int y1, int x2, int y2) {
+        do Screen.setColor(true);
+        do Screen.drawRectangle(x1, y1, x2, y1 + 1);
+        do Screen.drawRectangle(x1, y2 - 1, x2, y2);
+        do Screen.drawRectangle(x1, y1, x1 + 1, y2);
+        do Screen.drawRectangle(x2 - 1, y1, x2, y2);
+        return;
+    }
+
+    /**
+     * Helper: fills the body rectangle and the two ear rectangles with white, so this sprite hides whatever a unit
+     * behind it drew there. Leaves the color set to black for the lines that follow.
+     */
+    function void fillWhite(int bx1, int by1, int bx2, int by2, int lx1, int rx1, int earW, int earTop) {
+        do Screen.setColor(false);
+        do Screen.drawRectangle(bx1, by1, bx2, by2);
+        do Screen.drawRectangle(lx1, earTop, lx1 + earW, by1);
+        do Screen.drawRectangle(rx1, earTop, rx1 + earW, by1);
+        do Screen.setColor(true);
+        return;
+    }
+
+    /** Type 0: Basic Cat facing LEFT (tail on right, chomp and claws on left). Designed for 20 x 22 px. */
     function void drawBasicCat(int x, int y, int w, int h, int state, int frame) {
         var int x2, y2, bodyTop, bodyBot, eyeY, mouthY, step;
         let x2 = (x + w) - 1;
         let y2 = (y + h) - 1;
-        let bodyTop = y + 4;
-        let bodyBot = y2 - 3;
-        let eyeY = bodyTop + 3;
-        let mouthY = eyeY + 3;
+        let bodyTop = y + 5;
+        let bodyBot = y2 - 4;
+        let eyeY = bodyTop + 4;
+        let mouthY = eyeY + 4;
         let step = (frame / 3) & 1;
 
-        do Screen.setColor(true);
+        // White silhouette first (hides cats behind), then 2 px lines
+        do Sprites.fillWhite(x + 2, bodyTop, x2 - 2, bodyBot, x + 4, x2 - 7, 3, y + 2);
 
         // Pointy cat ears
-        do Screen.drawLine(x + 2, bodyTop, x + 4, y);
-        do Screen.drawLine(x + 4, y, x + 6, bodyTop);
-        do Screen.drawLine(x2 - 6, bodyTop, x2 - 4, y);
-        do Screen.drawLine(x2 - 4, y, x2 - 2, bodyTop);
+        do Sprites.thickLine(x + 3, bodyTop, x + 5, y);
+        do Sprites.thickLine(x + 5, y, x + 8, bodyTop);
+        do Sprites.thickLine(x2 - 8, bodyTop, x2 - 5, y);
+        do Sprites.thickLine(x2 - 5, y, x2 - 3, bodyTop);
 
-        // Rounded body outline and small tail on the right
-        do Screen.drawLine(x + 2, bodyTop, x2 - 2, bodyTop);
-        do Screen.drawLine(x + 2, bodyBot, x2 - 2, bodyBot);
-        do Screen.drawLine(x + 1, bodyTop + 1, x + 1, bodyBot - 1);
-        do Screen.drawLine(x2 - 1, bodyTop + 1, x2 - 1, bodyBot - 1);
-        do Screen.drawLine(x2 - 1, bodyBot - 2, x2, bodyBot - 4);
+        // Body and small tail on the right
+        do Sprites.thickBox(x + 2, bodyTop, x2 - 2, bodyBot);
+        do Sprites.thickLine(x2 - 2, bodyBot - 4, x2, bodyBot - 8);
 
-        // Eyes shifted left toward target
-        do Screen.drawLine(x + 4, eyeY, x + 4, eyeY + 1);
-        do Screen.drawLine(x + 8, eyeY, x + 8, eyeY + 1);
-        do Screen.drawPixel(x + 2, eyeY + 2);
+        // Eyes shifted left toward the target
+        do Screen.drawRectangle(x + 5, eyeY, x + 6, eyeY + 1);
+        do Screen.drawRectangle(x + 10, eyeY, x + 11, eyeY + 1);
 
-        // Mouth and left-facing chomp / claw attack
+        // Mouth, and left-facing chomp with claws when attacking
         if (state = Unit.ATTACK()) {
-            do Screen.drawRectangle(x + 3, mouthY, x + 7, mouthY + 2);
-            do Screen.drawLine(x, mouthY - 2, x + 2, mouthY);
-            do Screen.drawLine(x, mouthY + 2, x + 2, mouthY);
+            do Screen.drawRectangle(x + 5, mouthY, x + 10, mouthY + 2);
+            do Sprites.thickLine(x, mouthY - 3, x + 2, mouthY - 1);
+            do Sprites.thickLine(x, mouthY + 2, x + 2, mouthY);
         } else {
-            do Screen.drawLine(x + 4, mouthY, x + 6, mouthY + 1);
-            do Screen.drawLine(x + 6, mouthY + 1, x + 8, mouthY);
+            do Sprites.thickLine(x + 6, mouthY, x + 8, mouthY + 1);
+            do Sprites.thickLine(x + 8, mouthY + 1, x + 10, mouthY);
         }
 
-        // Walking legs
-        do Screen.drawLine((x + 4) + step, bodyBot, x + 4, y2);
-        do Screen.drawLine((x2 - 4) - step, bodyBot, x2 - 4, y2);
+        // Walking legs (2 px wide)
+        do Screen.drawRectangle((x + 5) + step, bodyBot + 1, (x + 6) + step, y2);
+        do Screen.drawRectangle((x2 - 6) - step, bodyBot + 1, (x2 - 5) - step, y2);
         return;
     }
 
-    /** Type 1: Tank Cat facing LEFT (tall monolith body with left-facing face and slam). */
+    /** Type 1: Tank Cat facing LEFT (tall wall body with a calm face and a ground slam). Designed for 20 x 32 px. */
     function void drawTankCat(int x, int y, int w, int h, int state, int frame) {
         var int x2, y2, bodyTop, bodyBot, eyeY, step;
         let x2 = (x + w) - 1;
         let y2 = (y + h) - 1;
-        let bodyTop = y + 3;
-        let bodyBot = y2 - 3;
-        let eyeY = bodyTop + 4;
+        let bodyTop = y + 4;
+        let bodyBot = y2 - 4;
+        let eyeY = bodyTop + 6;
         let step = (frame / 3) & 1;
 
-        do Screen.setColor(true);
+        do Sprites.fillWhite(x + 2, bodyTop, x2 - 2, bodyBot, x + 4, x2 - 6, 2, y + 1);
 
-        // Tiny ears on top
-        do Screen.drawLine(x + 3, bodyTop, x + 4, y);
-        do Screen.drawLine(x + 4, y, x + 5, bodyTop);
-        do Screen.drawLine(x2 - 5, bodyTop, x2 - 4, y);
-        do Screen.drawLine(x2 - 4, y, x2 - 3, bodyTop);
+        // Small ears on top
+        do Sprites.thickLine(x + 3, bodyTop, x + 5, y);
+        do Sprites.thickLine(x + 5, y, x + 7, bodyTop);
+        do Sprites.thickLine(x2 - 7, bodyTop, x2 - 5, y);
+        do Sprites.thickLine(x2 - 5, y, x2 - 3, bodyTop);
 
-        // Tall rectangular body
-        do Sprites.drawOutline(x + 2, bodyTop, x2 - 2, bodyBot);
+        // Tall body
+        do Sprites.thickBox(x + 2, bodyTop, x2 - 2, bodyBot);
 
-        // Stoic face shifted left
-        do Screen.drawRectangle(x + 4, eyeY, x + 5, eyeY + 1);
-        do Screen.drawRectangle(x + 8, eyeY, x + 9, eyeY + 1);
-        do Screen.drawLine(x + 4, eyeY + 4, x + 9, eyeY + 4);
+        // Calm face shifted left
+        do Screen.drawRectangle(x + 5, eyeY, x + 6, eyeY + 1);
+        do Screen.drawRectangle(x + 10, eyeY, x + 11, eyeY + 1);
+        do Screen.drawRectangle(x + 5, eyeY + 6, x + 11, eyeY + 7);
 
-        // Left-side ground slam shockwave on attack
+        // Left-side ground slam shockwave when attacking
         if (state = Unit.ATTACK()) {
-            do Screen.drawLine(x, y2 - 1, x + 2, y2 - 5);
-            do Screen.drawLine(x, y2 - 4, x + 2, y2 - 7);
+            do Sprites.thickLine(x, y2 - 2, x + 2, y2 - 6);
+            do Sprites.thickLine(x, y2 - 7, x + 2, y2 - 11);
         }
 
-        // Stubby legs
-        do Screen.drawLine((x + 4) + step, bodyBot, x + 4, y2);
-        do Screen.drawLine((x2 - 4) - step, bodyBot, x2 - 4, y2);
+        // Stubby legs (2 px wide)
+        do Screen.drawRectangle((x + 5) + step, bodyBot + 1, (x + 6) + step, y2);
+        do Screen.drawRectangle((x2 - 6) - step, bodyBot + 1, (x2 - 5) - step, y2);
         return;
     }
 
-    /** Type 2: Axe Cat facing LEFT (horned cap warrior with left-hand axe swing). */
+    /** Type 2: Axe Cat facing LEFT (helmet band, axe in the left hand). Designed for 20 x 24 px. */
     function void drawAxeCat(int x, int y, int w, int h, int state, int frame) {
         var int x2, y2, bodyTop, bodyBot, eyeY, step;
         let x2 = (x + w) - 1;
         let y2 = (y + h) - 1;
-        let bodyTop = y + 5;
-        let bodyBot = y2 - 3;
-        let eyeY = bodyTop + 4;
+        let bodyTop = y + 6;
+        let bodyBot = y2 - 4;
+        let eyeY = bodyTop + 5;
         let step = (frame / 3) & 1;
 
-        do Screen.setColor(true);
+        do Sprites.fillWhite(x + 4, bodyTop, x2 - 2, bodyBot, x + 6, x2 - 7, 2, y + 3);
 
-        // Cat ears and warrior helmet horns
-        do Screen.drawLine(x + 3, bodyTop, x + 4, y + 1);
-        do Screen.drawLine(x + 4, y + 1, x + 6, bodyTop);
-        do Screen.drawLine(x2 - 6, bodyTop, x2 - 4, y + 1);
-        do Screen.drawLine(x2 - 4, y + 1, x2 - 3, bodyTop);
+        // Ears
+        do Sprites.thickLine(x + 5, bodyTop, x + 7, y + 1);
+        do Sprites.thickLine(x + 7, y + 1, x + 9, bodyTop);
+        do Sprites.thickLine(x2 - 8, bodyTop, x2 - 6, y + 1);
+        do Sprites.thickLine(x2 - 6, y + 1, x2 - 4, bodyTop);
 
-        // Body and helmet brow band
-        do Sprites.drawOutline(x + 3, bodyTop, x2 - 2, bodyBot);
-        do Screen.drawLine(x + 3, bodyTop + 2, x2 - 2, bodyTop + 2);
+        // Body and helmet band
+        do Sprites.thickBox(x + 4, bodyTop, x2 - 2, bodyBot);
+        do Screen.drawRectangle(x + 4, bodyTop + 3, x2 - 2, bodyTop + 4);
 
-        // Fierce eyes and mouth shifted left
-        do Screen.drawPixel(x + 5, eyeY);
-        do Screen.drawPixel(x + 8, eyeY);
-        do Screen.drawLine(x + 5, eyeY + 3, x + 8, eyeY + 3);
+        // Fierce face shifted left
+        do Screen.drawRectangle(x + 7, eyeY, x + 8, eyeY + 1);
+        do Screen.drawRectangle(x + 11, eyeY, x + 12, eyeY + 1);
+        do Screen.drawRectangle(x + 7, eyeY + 4, x + 11, eyeY + 5);
 
-        // Axe weapon on LEFT (vertical when walking, swung forward left when attacking)
+        // Axe on the LEFT: held up while walking, swung forward when attacking
         if (state = Unit.ATTACK()) {
-            do Screen.drawLine(x, bodyTop + 5, x + 5, bodyTop + 5);
-            do Screen.drawRectangle(x, bodyTop + 3, x + 2, bodyTop + 7);
+            do Screen.drawRectangle(x, bodyTop + 6, x + 6, bodyTop + 7);
+            do Screen.drawRectangle(x, bodyTop + 3, x + 3, bodyTop + 10);
         } else {
-            do Screen.drawLine(x + 1, y + 2, x + 1, bodyBot - 1);
-            do Screen.drawRectangle(x, y + 2, x + 2, y + 5);
+            do Screen.drawRectangle(x + 1, y + 2, x + 2, bodyBot - 1);
+            do Screen.drawRectangle(x, y + 2, x + 3, y + 6);
         }
 
-        // Legs
-        do Screen.drawLine((x + 5) + step, bodyBot, x + 5, y2);
-        do Screen.drawLine((x2 - 4) - step, bodyBot, x2 - 4, y2);
+        // Legs (2 px wide)
+        do Screen.drawRectangle((x + 6) + step, bodyBot + 1, (x + 7) + step, y2);
+        do Screen.drawRectangle((x2 - 6) - step, bodyBot + 1, (x2 - 5) - step, y2);
         return;
     }
 

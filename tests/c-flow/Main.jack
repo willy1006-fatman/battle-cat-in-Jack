@@ -1,7 +1,21 @@
 /**
- * Test Main for C: checks the deploy rules (price, cooldown, pool), then runs the map and result screens.
- * Build with tools/run_test.sh c-flow. Expected first lines with the placeholder table: 100, -1, 100, -1, -1.
- * The pause function needs the keyboard, so test it by hand inside the real game (see docs/interfaces.md).
+ * Test Main for C: checks the deploy rules (price, cooldown, unused cat type, full pool) with the current balance
+ * table (cat 0: price 100, cooldown 45; cat 1: price 250, cooldown 90; pool of 4), then runs the map and result
+ * screens. Build with tools/run_test.sh c-flow. Expected first lines:
+ *   100   deploy cat 0 with 1000 money
+ *   -1    again at once (cooldown)
+ *   100   after the cooldown
+ *   -1    cat 1 with 0 money
+ *   -1    cat 4 is not in use
+ *   250   cat 1 with 1000 money
+ *   250   cat 1 again after its cooldown
+ *   -1    pool is full (4 active units)
+ *   1     open levels at start
+ *   1     after winning level 2 (not open yet, nothing changes)
+ *   2     after winning level 1
+ *   2     after winning level 1 again
+ * The map then shows levels 1 and 2.
+ * The pause menu needs the keyboard, so test it by hand in the real game (see docs/interfaces.md).
  */
 class Main {
     function void main() {
@@ -11,16 +25,17 @@ class Main {
         do UnitTable.init();
         do Renderer.init();
         do Input.init();
+        do WorldMap.init();
 
         let n = UnitTable.poolSize();
         let units = Battle.makePool(n);
         let cooldowns = Battle.makeCooldowns();
 
-        do Output.printString("deploy cat 0 with 1000 money (expect price 100): ");
+        do Output.printString("cat 0, 1000 money (100): ");
         do Output.printInt(Battle.trySpawnCat(units, n, cooldowns, 1000, 0));
         do Output.println();
 
-        do Output.printString("deploy again at once (expect -1, cooldown): ");
+        do Output.printString("again at once (-1): ");
         do Output.printInt(Battle.trySpawnCat(units, n, cooldowns, 1000, 0));
         do Output.println();
 
@@ -29,18 +44,51 @@ class Main {
             do Battle.tickCooldowns(cooldowns);
             let i = i + 1;
         }
-        do Output.printString("deploy after cooldown (expect 100): ");
+        do Output.printString("after cooldown (100): ");
         do Output.printInt(Battle.trySpawnCat(units, n, cooldowns, 1000, 0));
         do Output.println();
 
-        do Output.printString("cat 1 with 0 money (expect -1): ");
+        do Output.printString("cat 1, 0 money (-1): ");
         do Output.printInt(Battle.trySpawnCat(units, n, cooldowns, 0, 1));
         do Output.println();
 
-        do Output.printString("cat 4 is not in use (expect -1): ");
+        do Output.printString("cat 4 not in use (-1): ");
         do Output.printInt(Battle.trySpawnCat(units, n, cooldowns, 1000, 4));
         do Output.println();
-        do Sys.wait(3000);
+
+        do Output.printString("cat 1, 1000 money (250): ");
+        do Output.printInt(Battle.trySpawnCat(units, n, cooldowns, 1000, 1));
+        do Output.println();
+
+        let i = 0;
+        while (i < UnitTable.cooldown(1)) {
+            do Battle.tickCooldowns(cooldowns);
+            let i = i + 1;
+        }
+        do Output.printString("cat 1 after cooldown (250): ");
+        do Output.printInt(Battle.trySpawnCat(units, n, cooldowns, 1000, 1));
+        do Output.println();
+
+        do Output.printString("pool full (-1): ");
+        do Output.printInt(Battle.trySpawnCat(units, n, cooldowns, 1000, 0));
+        do Output.println();
+
+        do Output.printString("open levels (1): ");
+        do Output.printInt(WorldMap.unlockedCount());
+        do Output.println();
+        do WorldMap.markCleared(2);
+        do Output.printString("won level 2 (1): ");
+        do Output.printInt(WorldMap.unlockedCount());
+        do Output.println();
+        do WorldMap.markCleared(1);
+        do Output.printString("won level 1 (2): ");
+        do Output.printInt(WorldMap.unlockedCount());
+        do Output.println();
+        do WorldMap.markCleared(1);
+        do Output.printString("won level 1 again (2): ");
+        do Output.printInt(WorldMap.unlockedCount());
+        do Output.println();
+        do Sys.wait(3500);
 
         let level = WorldMap.run();
         if (level > 0) {

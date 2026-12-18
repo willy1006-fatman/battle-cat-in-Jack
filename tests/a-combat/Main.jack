@@ -1,104 +1,78 @@
 /**
- * Test Main for A: exercises Unit, UnitTable and Castle without any drawing.
- * Build with: python tools/run_test.py a-combat (or ./tools/run_test.sh a-combat).
+ * Test Main for A: runs Unit, UnitTable and Castle without any drawing. Build with tools/run_test.sh a-combat.
+ * The castle is on the LEFT and cats spawn on the RIGHT. Expected output with the current balance table
+ * (cat 0: speed 3, range 8, attack 10, interval 20, width 20; level 1 castle has 500 HP). Cats have no lifetime:
+ *   spawn x: 492
+ *   x after 20 updates: 432
+ *   updates until ATTACK: 148  at x: 48
+ *   castle hp after 100 more updates: 450
+ *   after 200 more updates: state 1  active 1  castle hp: 350
+ *   castle destroyed after 1000 damage: 1
  */
 class Main {
-    function void step(Unit u, Castle c, int frames) {
-        var int i;
-        let i = 0;
-        while (i < frames) {
-            do u.update(c);
-            let i = i + 1;
-        }
-        return;
-    }
-
-    function void printResult(boolean ok) {
-        if (ok) {
-            do Output.printString("PASS");
-        }
-        else {
-            do Output.printString("FAIL");
-        }
-        do Output.println();
-        return;
-    }
-
     function void main() {
         var Unit cat;
         var Castle castle;
-        var boolean ok;
+        var int i;
 
         do UnitTable.init();
         let castle = Castle.new(Castle.hpFor(1));
         let cat = Unit.new();
-        do cat.spawn(0);
+        do cat.spawn(0, 0);
 
-        // 1. Walk 20 frames: x = 20 * 3 = 60, state = WALK
-        do Main.step(cat, castle, 20);
-        do Output.printString("1. Walk (x=60): ");
+        do Output.printString("spawn x: ");
         do Output.printInt(cat.getX());
-        do Output.printString(" -> ");
-        let ok = (cat.getX() = 60) & (cat.getState() = Unit.WALK());
-        do Main.printResult(ok);
+        do Output.println();
 
-        // 2. Walk 130 more frames (total 150): stop at 472 - 16 - 8 = 448, state = ATTACK
-        do Main.step(cat, castle, 130);
-        do Output.printString("2. Reach range (x=448): ");
+        let i = 0;
+        while (i < 20) {
+            do cat.update(castle);
+            let i = i + 1;
+        }
+        do Output.printString("x after 20 updates: ");
         do Output.printInt(cat.getX());
-        do Output.printString(" -> ");
-        let ok = (cat.getX() = 448) & (cat.getState() = Unit.ATTACK());
-        do Main.printResult(ok);
+        do Output.println();
 
-        // 3. First hit on next frame (hp 500 -> 490), then 19 frames cooldown, second hit on 20th (hp -> 480)
-        do Main.step(cat, castle, 1);
-        let ok = (castle.getHp() = 490);
-        do Main.step(cat, castle, 19);
-        let ok = ok & (castle.getHp() = 490);
-        do Main.step(cat, castle, 1);
-        let ok = ok & (castle.getHp() = 480);
-        do Output.printString("3. Attack interval (hp=480): ");
+        // walk until the cat reaches attack range (safety limit 1000 updates)
+        let i = 20;
+        while ((~(cat.getState() = Unit.ATTACK())) & (i < 1000)) {
+            do cat.update(castle);
+            let i = i + 1;
+        }
+        do Output.printString("updates until ATTACK: ");
+        do Output.printInt(i);
+        do Output.printString("  at x: ");
+        do Output.printInt(cat.getX());
+        do Output.println();
+
+        let i = 0;
+        while (i < 100) {
+            do cat.update(castle);
+            let i = i + 1;
+        }
+        do Output.printString("castle hp after 100 more updates: ");
         do Output.printInt(castle.getHp());
-        do Output.printString(" -> ");
-        do Main.printResult(ok);
+        do Output.println();
 
-        // 4. Lifetime end at frame 350 (179 more frames): state = DYING, 10 total hits -> hp = 400
-        do Main.step(cat, castle, 179);
-        let ok = (cat.getState() = Unit.DYING()) & cat.isActive() & (castle.getHp() = 400);
-        do Output.printString("4. Lifetime -> DYING (hp=400): ");
+        // no lifetime: the cat must still be attacking (state 1) and active after a long time
+        let i = 0;
+        while (i < 200) {
+            do cat.update(castle);
+            let i = i + 1;
+        }
+        do Output.printString("after 200 more updates: state ");
+        do Output.printInt(cat.getState());
+        do Output.printString("  active ");
+        if (cat.isActive()) { do Output.printInt(1); } else { do Output.printInt(0); }
+        do Output.printString("  castle hp: ");
         do Output.printInt(castle.getHp());
-        do Output.printString(" -> ");
-        do Main.printResult(ok);
+        do Output.println();
 
-        // 5. Dying lasts dyingFrames() (10 frames) -> state = DEAD, inactive
-        do Main.step(cat, castle, UnitTable.dyingFrames());
-        let ok = (cat.getState() = Unit.DEAD()) & (~cat.isActive());
-        do Output.printString("5. DYING -> DEAD: ");
-        do Main.printResult(ok);
-
-        // 6. Pool reuse with type 1 (speed=2, range=24 -> stopX=432, dmg=30)
-        do cat.spawn(1);
-        do Main.step(cat, castle, 216);
-        let ok = (cat.getX() = 432) & (cat.getState() = Unit.ATTACK());
-        do Main.step(cat, castle, 1);
-        let ok = ok & (castle.getHp() = 370);
-        do Output.printString("6. Reuse type 1 (x=432, hp=370): ");
-        do Main.printResult(ok);
-
-        // 7. Castle overkill clamping and isDestroyed
-        do castle.takeDamage(999);
-        let ok = (castle.getHp() = 0) & castle.isDestroyed();
-        do Output.printString("7. Castle destroy (hp=0): ");
-        do Main.printResult(ok);
-
-        // 8. Cost table check
-        let ok = (UnitTable.cost(0) = 100) & (UnitTable.cost(1) = 250);
-        do Output.printString("8. Cost table: ");
-        do Main.printResult(ok);
-
-        do cat.dispose();
-        do castle.dispose();
-        do Output.printString("All A-combat tests finished.");
+        do castle.takeDamage(1000);
+        do Output.printString("castle destroyed after 1000 damage: ");
+        if (castle.isDestroyed()) { do Output.printInt(1); } else { do Output.printInt(0); }
+        do Output.println();
+        do Output.printString("done");
         return;
     }
 }

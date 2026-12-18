@@ -1,12 +1,13 @@
 /**
  * All battle drawing with fine-grained incremental updates (Battle Cats layout). Owner: B.
- * Rule: Battle calls drawUnits, drawHud, drawMoney and drawSelection EVERY frame, so they redraw only what changed.
+ * Rule: Battle calls drawUnits, drawHud, drawMoney, drawSelection and drawTimer EVERY frame, so they redraw only what changed.
  * Rule: never put a string constant inside code that runs every frame (see docs/interfaces.md, Jack pitfalls).
+ * Rule: print fixed text with Renderer.say("..."), which frees the string afterwards, so nothing leaks.
  */
 class Renderer {
-    static Array lastX, lastType, lastCooldowns;
+    static Array lastX, lastY, lastType, lastCooldowns;
     static int lastCastleHp, lastOverheadFill;
-    static int lastMoney, lastSelected;
+    static int lastMoney, lastSelected, lastTimer;
 
     /** Allocates per-slot and HUD caches. Call once at program start. */
     function void init() {
@@ -14,10 +15,12 @@ class Renderer {
         let n = UnitTable.poolSize();
         if (n < 1) { let n = 1; }
         let lastX = Array.new(n);
+        let lastY = Array.new(n);
         let lastType = Array.new(n);
         let i = 0;
         while (i < n) {
             let lastX[i] = -1;
+            let lastY[i] = 0;
             let lastType[i] = 0;
             let i = i + 1;
         }
@@ -35,11 +38,45 @@ class Renderer {
         let lastOverheadFill = -1;
         let lastMoney = -1;
         let lastSelected = -1;
+        let lastTimer = -1;
+        return;
+    }
+
+    /**
+     * Prints s at the cursor, then frees it. Pass ONLY a string constant such as Renderer.say("Hi"):
+     * Jack builds a new String every time a constant runs and never frees it, so this stops the leak.
+     */
+    function void say(String s) {
+        do Output.printString(s);
+        do s.dispose();
         return;
     }
 
     /** y pixel of the ground line. Leaves y = 191..255 for the bottom cat deployment bar. */
     function int groundY() { return 180; }
+
+    /** Pixels a unit is drawn higher for each depth lane behind the front one (lane 0 stands on the ground line). Kept small for a flat viewing angle, so cats behind never look like they stand on the heads of cats in front. */
+    function int laneStep() { return 2; }
+
+    /** Top y of unit u's sprite: on the ground line, raised by laneStep() for each depth lane. */
+    function int unitY(Unit u) {
+        return (Renderer.groundY() - Sprites.height(u.getType())) - (u.getDepth() * Renderer.laneStep());
+    }
+
+    /** Pixels a unit is drawn further right for each depth lane behind the front one (drawing only, not combat). */
+    function int laneShift() { return 4; }
+
+    /**
+     * Left x of unit u's sprite: its real x moved right by laneShift() for each depth lane, so two cats standing at the
+     * same spot are both visible. Clamped so the sprite never leaves the screen.
+     */
+    function int unitX(Unit u) {
+        var int x, maxX;
+        let x = u.getX() + (u.getDepth() * Renderer.laneShift());
+        let maxX = 512 - UnitTable.width(u.getType());
+        if (x > maxX) { let x = maxX; }
+        return x;
+    }
 
     /** Clears the screen, resets caches, and draws top bar, ground line, and bottom cat cards. */
     function void drawBackground() {
@@ -59,20 +96,21 @@ class Renderer {
         let lastOverheadFill = -1;
         let lastMoney = -1;
         let lastSelected = -1;
+        let lastTimer = -1;
 
         do Screen.clearScreen();
 
-        // Top bar text: compact hint on top-left, Money on top-right, Pause button on far top-right
-        do Output.moveCursor(0, 0);
-        do Output.printString("1-5:Cat SPC:Go P:Pause");
-        do Output.moveCursor(0, 35);
-        do Output.printString("Money:");
-        do Output.moveCursor(0, 53);
-        do Output.printString("[P] PAUSE");
+        // Top bar: pause button on the left, remaining time in the middle, money on the right
+        do Output.moveCursor(0, 1);
+        do Renderer.say("[P] PAUSE");
+        do Output.moveCursor(0, 27);
+        do Renderer.say("TIME");
+        do Output.moveCursor(0, 48);
+        do Renderer.say("Money:");
 
-        // Pause button border box and top divider line
+        // Pause button border box (around columns 1 to 9) and top divider line
         do Screen.setColor(true);
-        do Renderer.drawRectOutline(421, 0, 498, 12);
+        do Renderer.drawRectOutline(4, 0, 83, 12);
         do Screen.drawLine(0, 15, 511, 15);
 
         // Ground line with subtle grass ticks
@@ -100,12 +138,12 @@ class Renderer {
 
             // Row 19: price
             do Output.moveCursor(19, baseCol + 1);
-            do Output.printString("$");
+            do Renderer.say("$");
             do Output.printInt(UnitTable.cost(i));
 
             // Row 20: cooldown label (value printed incrementally by drawCooldownSlot)
             do Output.moveCursor(20, baseCol + 1);
-            do Output.printString("CD:");
+            do Renderer.say("CD:");
 
             // Card border and cooldown bar frame
             do Renderer.drawRectOutline(cardLeft, 195, cardRight, 246);
@@ -118,11 +156,11 @@ class Renderer {
 
     /** Prints the Battle Cats unit name for slot index (called once during drawBackground). */
     function void printCatName(int index) {
-        if (index = 0) { do Output.printString("1:BasicCat"); return; }
-        if (index = 1) { do Output.printString("2:TankCat"); return; }
-        if (index = 2) { do Output.printString("3:AxeCat"); return; }
-        if (index = 3) { do Output.printString("4:GrossCat"); return; }
-        do Output.printString("5:CowCat");
+        if (index = 0) { do Renderer.say("1:BasicCat"); return; }
+        if (index = 1) { do Renderer.say("2:TankCat"); return; }
+        if (index = 2) { do Renderer.say("3:AxeCat"); return; }
+        if (index = 3) { do Renderer.say("4:GrossCat"); return; }
+        do Renderer.say("5:CowCat");
         return;
     }
 
@@ -166,7 +204,7 @@ class Renderer {
 
         // Static "HP:" label above the overhead HP bar (row 8: y = 88..98)
         do Output.moveCursor(8, 0);
-        do Output.printString("HP:");
+        do Renderer.say("HP:");
 
         // Initialize overhead HP text and bar
         let lastOverheadFill = -1;
@@ -253,13 +291,36 @@ class Renderer {
         return;
     }
 
-    /** Updates ONLY the top-right money display "cur/max" (row 0, col 41) when money changed. */
+    /** Updates ONLY the top-right money display "cur/max" (row 0, col 54) when money changed. */
     function void drawMoney(int money, int maxMoney) {
         if (money = lastMoney) {
             return;
         }
-        do Renderer.printRatio(0, 41, money, maxMoney, 9);
+        do Renderer.printRatio(0, 54, money, maxMoney, 9);
         let lastMoney = money;
+        return;
+    }
+
+    /** Updates ONLY the top-center remaining time as "M:SS" (row 0, col 32) when it changed. Negative shows 0:00. */
+    function void drawTimer(int seconds) {
+        var int m, sec, len;
+        if (seconds = lastTimer) {
+            return;
+        }
+        let lastTimer = seconds;
+        if (seconds < 0) { let seconds = 0; }
+        let m = seconds / 60;
+        let sec = seconds - (m * 60);
+        do Output.moveCursor(0, 32);
+        do Output.printInt(m);
+        do Output.printChar(58);
+        do Output.printChar(48 + (sec / 10));
+        do Output.printChar(48 + (sec - ((sec / 10) * 10)));
+        let len = Renderer.numDigits(m) + 3;
+        while (len < 6) {
+            do Output.printChar(32);
+            let len = len + 1;
+        }
         return;
     }
 
@@ -303,18 +364,18 @@ class Renderer {
 
         // Title and divider
         do Output.moveCursor(5, 28);
-        do Output.printString("PAUSED");
+        do Renderer.say("PAUSED");
         do Screen.drawLine(156, 69, 355, 69);
 
         // Two menu options
         do Output.moveCursor(7, 25);
-        do Output.printString("Resume Game");
+        do Renderer.say("Resume Game");
         do Output.moveCursor(9, 25);
-        do Output.printString("Main Menu");
+        do Renderer.say("Main Menu");
 
         // Controls hint inside modal
         do Output.moveCursor(11, 19);
-        do Output.printString("UP/DN:Sel  SPACE:OK");
+        do Renderer.say("UP/DN:Sel  SPACE:OK");
 
         // Draw selection arrow
         do Renderer.updatePauseCursor(selected);
@@ -369,28 +430,39 @@ class Renderer {
         return fill;
     }
 
-    /** Erases what was drawn for the first n pool slots last frame, then draws every active unit. */
+    /**
+     * Erases what was drawn for the first n pool slots last frame, then draws every active unit from the back lane
+     * to the front lane (depth n - 1 down to 0), so cats in front are drawn over cats behind them.
+     */
     function void drawUnits(Array units, int n) {
-        var int i, y;
+        var int i, x, y, lane;
         var Unit u;
         let i = 0;
         while (i < n) {
             if (~(lastX[i] < 0)) {
-                do Sprites.erase(lastType[i], lastX[i], Renderer.groundY() - Sprites.height(lastType[i]));
+                do Sprites.erase(lastType[i], lastX[i], lastY[i]);
                 let lastX[i] = -1;
             }
             let i = i + 1;
         }
-        let i = 0;
-        while (i < n) {
-            let u = units[i];
-            if (u.isActive()) {
-                let y = Renderer.groundY() - Sprites.height(u.getType());
-                do Sprites.draw(u.getType(), u.getState(), u.getFrame(), u.getX(), y);
-                let lastX[i] = u.getX();
-                let lastType[i] = u.getType();
+        let lane = n - 1;
+        while (~(lane < 0)) {
+            let i = 0;
+            while (i < n) {
+                let u = units[i];
+                if (u.isActive()) {
+                    if (u.getDepth() = lane) {
+                        let y = Renderer.unitY(u);
+                        let x = Renderer.unitX(u);
+                        do Sprites.draw(u.getType(), u.getState(), u.getFrame(), x, y);
+                        let lastX[i] = x;
+                        let lastY[i] = y;
+                        let lastType[i] = u.getType();
+                    }
+                }
+                let i = i + 1;
             }
-            let i = i + 1;
+            let lane = lane - 1;
         }
         return;
     }
@@ -477,7 +549,7 @@ class Renderer {
         do Screen.drawRectangle(32, 224, 479, 227);
 
         do Output.moveCursor(4, 20);
-        do Output.printString("BATTLE CATS - WORLD MAP");
+        do Renderer.say("BATTLE CATS - WORLD MAP");
 
         // Compute horizontal spacing across x = 76..436
         if (levelCount > 1) {
@@ -512,7 +584,7 @@ class Renderer {
             if (col < 0) { let col = 0; }
             if (col > 60) { let col = 60; }
             do Output.moveCursor(14, col);
-            do Output.printString("S");
+            do Renderer.say("S");
             do Output.printInt(i);
 
             // Highlight selected stage with pointer triangle and selection frame
@@ -528,11 +600,11 @@ class Renderer {
         }
 
         do Output.moveCursor(17, 26);
-        do Output.printString("[ Stage ");
+        do Renderer.say("[ Stage ");
         do Output.printInt(selected);
-        do Output.printString(" ]");
+        do Renderer.say(" ]");
         do Output.moveCursor(19, 13);
-        do Output.printString("LEFT/RIGHT: select   SPACE: start   ESC: quit");
+        do Renderer.say("LEFT/RIGHT: select   SPACE: start   ESC: quit");
         return;
     }
 }

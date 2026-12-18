@@ -1,7 +1,10 @@
 /**
- * Test Main for B: draws the background, castle, HUD (castle HP bars, time, cooldown slots, money, selection marker),
- * two walking cats and the pause message (frame 100, 1.5 seconds, then erased). The castle loses 10 HP every 8 frames
- * so the HP bars update; cooldown slot 0 counts down. Build with tools/run_test.sh b-render.
+ * Test Main for B: draws the background, castle (on the left), HUD, three cats (depth lanes 0, 2 and 3: two of the
+ * same type, drawn at different heights so they do not cover each other) walking in from the right and
+ * attacking the castle (so the castle HP text and bar update by themselves), a cooldown slot counting down, money
+ * (top right), the remaining time (top center, counts from 1:05 down to 0:06), the pause button (top left),
+ * the selection marker, the pause menu (frame 100, cursor moves, then it is cleared) and finally the win and
+ * lose animations. Build with tools/run_test.sh b-render.
  */
 class Main {
     function void main() {
@@ -14,24 +17,15 @@ class Main {
         do Renderer.init();
 
         let n = UnitTable.poolSize();
-        let units = Array.new(n);
-        let i = 0;
-        while (i < n) {
-            let units[i] = Unit.new();
-            let i = i + 1;
-        }
+        let units = Battle.makePool(n);
+        let cooldowns = Battle.makeCooldowns();
         let u = units[0];
-        do u.spawn(0);
+        do u.spawn(0, 0);
         let u = units[1];
-        do u.spawn(1);
-
-        let cooldowns = Array.new(UnitTable.numCats());
-        let i = 0;
-        while (i < UnitTable.numCats()) {
-            let cooldowns[i] = 0;
-            let i = i + 1;
-        }
-        let castle = Castle.new(500);
+        do u.spawn(1, 2);
+        let u = units[2];
+        do u.spawn(0, 3);
+        let castle = Castle.new(Castle.hpFor(1));
         let money = 0;
 
         do Renderer.drawBackground();
@@ -45,21 +39,29 @@ class Main {
                 if (u.isActive()) { do u.update(castle); }
                 let i = i + 1;
             }
-            let money = money + 5;
-            if ((frame & 7) = 0) { do castle.takeDamage(10); }
-            if (frame < 60) { let cooldowns[0] = 60 - frame; } else { let cooldowns[0] = 0; }
+            let money = money + Battle.moneyPerFrame();
+            if (money > Battle.maxMoney()) { let money = Battle.maxMoney(); }
+            if (frame < UnitTable.cooldown(0)) { let cooldowns[0] = UnitTable.cooldown(0) - frame; } else { let cooldowns[0] = 0; }
             do Renderer.drawUnits(units, n);
-            do Renderer.drawHud(castle, cooldowns, 300 - frame);
-            do Renderer.drawMoney(money);
-            do Renderer.drawSelection(1);
+            do Renderer.drawHud(castle, cooldowns);
+            do Renderer.drawMoney(money, Battle.maxMoney());
+            do Renderer.drawTimer(65 - (frame / 5));
+            if (frame < 150) { do Renderer.drawSelection(0); } else { do Renderer.drawSelection(1); }
             if (frame = 100) {
-                do Renderer.drawPause();
-                do Sys.wait(1500);
+                do Renderer.drawPause(0);
+                do Sys.wait(1000);
+                do Renderer.updatePauseCursor(1);
+                do Sys.wait(1000);
                 do Renderer.clearPause();
             }
             do Sys.wait(30);
             let frame = frame + 1;
         }
+
+        do Anim.playWin();
+        do Sys.wait(800);
+        do Anim.playLose();
+        do Sys.wait(800);
         return;
     }
 }

@@ -6,7 +6,7 @@
  * Time is counted in frames, distance in pixels, prices in money units.
  */
 class UnitTable {
-    static Array costs, cooldowns, speeds, attacks, ranges, intervals, widths, lifetimes;
+    static Array costs, cooldowns, speeds, attacks, ranges, intervals, widths;
 
     /** Fills the tables. Must run before any other UnitTable function that reads stats. */
     function void init() {
@@ -18,24 +18,23 @@ class UnitTable {
         let ranges = Array.new(UnitTable.maxCatTypes());
         let intervals = Array.new(UnitTable.maxCatTypes());
         let widths = Array.new(UnitTable.maxCatTypes());
-        let lifetimes = Array.new(UnitTable.maxCatTypes());
 
         // Every row starts as a harmless default, so reserved rows never hold garbage.
         let i = 0;
         while (i < UnitTable.maxCatTypes()) {
-            do UnitTable.set(i, 0, 0, 1, 0, 8, 1, 16, 1);
+            do UnitTable.set(i, 0, 0, 1, 0, 8, 1, 20);
             let i = i + 1;
         }
 
-        //                type cost cooldown speed attack range interval width lifetime
-        do UnitTable.set(0,   100, 45,      3,    10,    8,    20,      16,   350);
-        do UnitTable.set(1,   250, 90,      2,    30,    24,   35,      16,   500);
+        //                type cost cooldown speed attack range interval width
+        do UnitTable.set(0,   100, 45,      3,    10,    8,    20,      20);
+        do UnitTable.set(1,   250, 90,      2,    30,    24,   35,      20);
         // Reserved cat types 2 to 4: add a row here, then raise numCats().
         return;
     }
 
     /** Writes one table row. Used by init() only. */
-    function void set(int type, int cost, int cooldown, int speed, int attack, int range, int interval, int width, int lifetime) {
+    function void set(int type, int cost, int cooldown, int speed, int attack, int range, int interval, int width) {
         let costs[type] = cost;
         let cooldowns[type] = cooldown;
         let speeds[type] = speed;
@@ -43,7 +42,6 @@ class UnitTable {
         let ranges[type] = range;
         let intervals[type] = interval;
         let widths[type] = width;
-        let lifetimes[type] = lifetime;
         return;
     }
 
@@ -79,7 +77,4 @@ class UnitTable {
 
     /** Sprite and hit-box width in pixels. */
     function int width(int type) { return widths[type]; }
-
-    /** Frames a deployed cat stays on the field before it leaves (there are no enemies to remove it). */
-    function int lifetime(int type) { return lifetimes[type]; }
 }
