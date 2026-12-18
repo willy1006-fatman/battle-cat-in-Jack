@@ -14,7 +14,7 @@
  *   1     after winning level 2 (not open yet, nothing changes)
  *   2     after winning level 1
  *   2     after winning level 1 again
- * The map then shows levels 1 and 2.
+ * The map then shows all 5 stages with stage 2 selected; RIGHT onto stage 3 shows NOT UNLOCKED YET!.
  * The pause menu needs the keyboard, so test it by hand in the real game (see docs/interfaces.md).
  */
 class Main {

@@ -459,6 +459,28 @@ class Renderer {
         return;
     }
 
+    /**
+     * Shows (show = true) or hides the "NOT UNLOCKED YET!" notice on the world map (row 7, y = 77..87, between the
+     * title and the stages). Called every map loop; draws only when the state changes. drawWorldMap resets it.
+     */
+    function void drawLockedNotice(boolean show) {
+        var int state;
+        let state = 0;
+        if (show) { let state = 1; }
+        if (state = lastNotice) {
+            return;
+        }
+        let lastNotice = state;
+        if (show) {
+            do Output.moveCursor(7, 23);
+            do Renderer.say("NOT UNLOCKED YET!");
+        } else {
+            do Screen.setColor(false);
+            do Screen.drawRectangle(176, 77, 335, 87);
+        }
+        return;
+    }
+
     /** Top y of the home flag pole. The flag hangs above the tallest cat, so cats only ever cross the pole. */
     function int flagTop() { return 118; }
 
@@ -630,6 +652,7 @@ class Renderer {
     function void drawWorldMap(int levelCount, int selected) {
         var int i, step, nodeX, prevX, col;
         do Screen.clearScreen();
+        let lastNotice = 0;
         do Screen.setColor(true);
 
         // Decorative top and bottom borders

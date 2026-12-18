@@ -19,8 +19,8 @@
 
 | 項目 | 數值 |
 |---|---|
-| 關卡數 | 3（`WorldMap.levelCount()`，打贏才開放下一關） |
-| 城堡血量 | 第 1 關 500、第 2 關 700、第 3 關 900（公式：`300 + level * 200`，`Castle.hpFor`） |
+| 關卡數 | 5（`WorldMap.levelCount()`，全部顯示，打贏才開放下一關） |
+| 城堡血量 | 第 1 到 5 關：500、700、900、1100、1300（公式：`300 + level * 200`，`Castle.hpFor`） |
 | 時間限制 | 900 秒（15 分鐘，`Battle.timeLimit()`；目前刻意設很大，之後再調） |
 | 一秒幾幀 | 33（`Battle.framesPerSecond()`，一幀約 30 毫秒） |
 | 場上同時最多幾隻貓 | 4（`UnitTable.poolSize()`） |

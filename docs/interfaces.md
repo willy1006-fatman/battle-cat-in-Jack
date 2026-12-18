@@ -10,7 +10,7 @@
 - 貓**沒有壽命**，出擊後會一直留在場上。場上同時最多 `UnitTable.poolSize()` 隻，滿了就不能再出擊。
 - 城堡血量歸零就勝利；`Battle.timeLimit()` 秒用完就失敗。暫停時計時也會停。
 - P 開暫停選單（Resume Game / Main Menu），ESC 直接回地圖。在地圖按 ESC 會顯示結束畫面（`Main.showEnding`）後結束程式。
-- 共 `WorldMap.levelCount()` = 3 關，一開始只開放第 1 關；打贏目前最新的一關就開放下一關，地圖只顯示已開放的關卡。
+- 共 `WorldMap.levelCount()` = 5 關，地圖一開始就顯示全部 5 關，但只開放第 1 關；打贏目前最新的一關就開放下一關。游標不能移到未開放的關卡，往那邊按右鍵會顯示 `NOT UNLOCKED YET!` 約 1.5 秒（`Renderer.drawLockedNotice`）。
 
 ## 戰鬥畫面配置
 
@@ -89,15 +89,16 @@ Full game entry point: WorldMap -> Battle -> ResultScreen loop. Winning a level 
 
 ### WorldMap
 
-Level map screen. Logic: C. Drawing: B (Renderer.drawWorldMap, which clears the screen itself). Levels unlock one at a time: only level 1 is open at first, and winning the newest open level opens the next one. The map shows only the open levels, so it grows as the player wins.
+Level map screen. Logic: C. Drawing: B (Renderer.drawWorldMap, which clears the screen itself). All levelCount() stages are always shown. Only level 1 is open at first, and winning the newest open level opens the next one. The cursor cannot move onto a locked stage: trying shows "NOT UNLOCKED YET!" for a moment.
 
 | 種類 | 簽名 | 說明 |
 |---|---|---|
 | function | `void init()` | Opens only level 1. Call once at program start. |
-| function | `int levelCount()` | Total number of levels in the game. The castle gets stronger every level (Castle.hpFor). |
+| function | `int levelCount()` | Total number of levels in the game, all shown on the map. The castle gets stronger every level (Castle.hpFor). |
 | function | `int unlockedCount()` | Number of open levels (1 to levelCount()): the player may choose level 1 to unlockedCount(). |
+| function | `int noticeLoops()` | Map loops the "NOT UNLOCKED YET!" notice stays on screen (one loop is about 30 ms). |
 | function | `void markCleared(int level)` | Call after a won battle. Winning the newest open level opens the next one (up to levelCount()). |
-| function | `int run()` | Shows the map with the open levels, starting on the newest one. LEFT and RIGHT change the selected stage, SPACE starts it, ESC quits. Returns the chosen level (1 and up), or -1 if the player quits. |
+| function | `int run()` | Shows the map with every stage, starting on the newest open one. LEFT and RIGHT change the selected stage among the open ones (RIGHT onto a locked stage shows the notice instead), SPACE starts it, ESC quits. Returns the chosen level (1 and up), or -1 if the player quits. |
 
 ### ResultScreen
 
@@ -242,6 +243,7 @@ All battle drawing with fine-grained incremental updates (Battle Cats layout). O
 | function | `void updatePauseCursor(int selected)` | Updates ONLY the '>' selection arrow inside the pause modal (no string literals). |
 | function | `void clearPause()` | Erases the centered pause modal so nothing is left behind when the battle resumes. Units under it are redrawn by the next drawUnits; the notice is marked unknown so the next drawNotice redraws it if it is still showing. |
 | function | `void drawNotice(boolean show)` | Shows (show = true) or hides the "CAT LIMIT REACHED!" notice a little above the middle of the screen (row 6, y = 66..76). Called every frame; draws only when the state changes. |
+| function | `void drawLockedNotice(boolean show)` | Shows (show = true) or hides the "NOT UNLOCKED YET!" notice on the world map (row 7, y = 77..87, between the title and the stages). Called every map loop; draws only when the state changes. drawWorldMap resets it. |
 | function | `int flagTop()` | Top y of the home flag pole. The flag hangs above the tallest cat, so cats only ever cross the pole. |
 | function | `void drawHomeFlag()` | Draws the player's home flag at Castle.homeX(): a pole standing in the middle of the road with a square banner on its right, the same shape as the flag in Anim.playLose. Cats appear under it. |
 | function | `void drawFlagPole()` | Redraws only the 2 px flag pole, standing in the middle of the road (units walking past erase it). |

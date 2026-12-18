@@ -1,7 +1,7 @@
 /**
  * Level map screen. Logic: C. Drawing: B (Renderer.drawWorldMap, which clears the screen itself).
- * Levels unlock one at a time: only level 1 is open at first, and winning the newest open level opens the next one.
- * The map shows only the open levels, so it grows as the player wins.
+ * All levelCount() stages are always shown. Only level 1 is open at first, and winning the newest open level opens the
+ * next one. The cursor cannot move onto a locked stage: trying shows "NOT UNLOCKED YET!" for a moment.
  */
 class WorldMap {
     static int unlocked;
@@ -12,11 +12,14 @@ class WorldMap {
         return;
     }
 
-    /** Total number of levels in the game. The castle gets stronger every level (Castle.hpFor). */
-    function int levelCount() { return 3; }
+    /** Total number of levels in the game, all shown on the map. The castle gets stronger every level (Castle.hpFor). */
+    function int levelCount() { return 5; }
 
     /** Number of open levels (1 to levelCount()): the player may choose level 1 to unlockedCount(). */
     function int unlockedCount() { return unlocked; }
+
+    /** Map loops the "NOT UNLOCKED YET!" notice stays on screen (one loop is about 30 ms). */
+    function int noticeLoops() { return 45; }
 
     /** Call after a won battle. Winning the newest open level opens the next one (up to levelCount()). */
     function void markCleared(int level) {
@@ -27,14 +30,16 @@ class WorldMap {
     }
 
     /**
-     * Shows the map with the open levels, starting on the newest one. LEFT and RIGHT change the selected stage,
-     * SPACE starts it, ESC quits. Returns the chosen level (1 and up), or -1 if the player quits.
+     * Shows the map with every stage, starting on the newest open one. LEFT and RIGHT change the selected stage among
+     * the open ones (RIGHT onto a locked stage shows the notice instead), SPACE starts it, ESC quits.
+     * Returns the chosen level (1 and up), or -1 if the player quits.
      */
     function int run() {
-        var int key, selected, count;
+        var int key, selected, count, notice;
         if (unlocked < 1) { let unlocked = 1; }
-        let count = unlocked;
+        let count = WorldMap.levelCount();
         let selected = unlocked;
+        let notice = 0;
         do Renderer.drawWorldMap(count, selected);
         while (true) {
             let key = Input.poll();
@@ -43,15 +48,22 @@ class WorldMap {
             if (Input.isLeft(key)) {
                 if (selected > 1) {
                     let selected = selected - 1;
+                    let notice = 0;
                     do Renderer.drawWorldMap(count, selected);
                 }
             }
             if (Input.isRight(key)) {
-                if (selected < count) {
+                if (selected < unlocked) {
                     let selected = selected + 1;
+                    let notice = 0;
                     do Renderer.drawWorldMap(count, selected);
+                } else {
+                    // the next stage exists but is still locked
+                    if (selected < count) { let notice = WorldMap.noticeLoops(); }
                 }
             }
+            if (notice > 0) { let notice = notice - 1; }
+            do Renderer.drawLockedNotice(notice > 0);
             do Sys.wait(30);
         }
         return -1;
