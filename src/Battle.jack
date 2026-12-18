@@ -1,18 +1,18 @@
 /**
  * One battle: owns the game loop, the unit pool, the castle and the money. Owner: C.
- * Rules: money grows every frame; the player selects a cat with the number keys and deploys the selected cat with
- * SPACE (needs enough money and a finished cooldown); the player wins by destroying the castle before
- * Battle.timeLimit() frames run out; P pauses. Calls A (Unit, Castle, UnitTable) for logic and B (Renderer, Anim) for drawing.
+ * Rules: money grows every frame up to maxMoney(); the player selects a cat with the number keys and deploys the
+ * selected cat with SPACE (needs enough money and a finished cooldown); the player wins by destroying the enemy
+ * castle on the left; P opens the pause menu (Resume Game / Main Menu).
  */
 class Battle {
 
     /** Result code: player won. */
     function int WIN() { return 1; }
 
-    /** Result code: player lost (time ran out). */
+    /** Result code: player lost. */
     function int LOSE() { return 0; }
 
-    /** Result code: player pressed ESC. */
+    /** Result code: player returned to main menu / pressed ESC. */
     function int QUIT() { return -1; }
 
     /** Internal marker meaning the battle is still going. Also what pause() returns for "resume". */
@@ -20,9 +20,6 @@ class Battle {
 
     /** Milliseconds per frame (passed to Sys.wait). */
     function int frameMs() { return 30; }
-
-    /** Frames the player has to destroy the castle. Placeholder number; raise it to make the level easier. */
-    function int timeLimit() { return 1500; }
 
     /** Money added every frame. */
     function int moneyPerFrame() { return 5; }
@@ -38,8 +35,7 @@ class Battle {
         var Array units, cooldowns;
         var Castle castle;
         var Unit u;
-        // >> [CHANGED] lastHp is gone: B's drawHud now updates the castle HP bars by itself when the HP changes
-        var int n, i, key, slot, frame, result, money, selected, paid;
+        var int n, i, key, slot, result, money, selected, paid;
 
         // ---- setup ----
         let n = UnitTable.poolSize();
@@ -51,60 +47,55 @@ class Battle {
 
         do Anim.playIntro(level);
         do Renderer.drawBackground();
-        // >> [CHANGED] drawCastle runs ONCE, right after drawBackground (which resets B's HP caches). Later damage only touches the HP bars.
         do Renderer.drawCastle(castle);
 
         // ---- main loop: one iteration = one frame ----
-        let frame = 0;
         let result = Battle.RUNNING();
         while (result = Battle.RUNNING()) {
 
             // 1. input
             let key = Input.poll();
             if (Input.isEsc(key)) { let result = Battle.QUIT(); }
-            if (Input.isPause(key)) { let result = Battle.pause(); }
-            let slot = Input.spawnIndex(key);
-            if (~(slot < 0)) {
-                if (slot < UnitTable.numCats()) { let selected = slot; }
-            }
-            if (Input.isDeploy(key)) {
-                let paid = Battle.trySpawnCat(units, n, cooldowns, money, selected);
-                if (~(paid < 0)) { let money = money - paid; }
+            if ((result = Battle.RUNNING()) & Input.isPause(key)) {
+                let result = Battle.pause();
             }
 
-            // 2. money and cooldowns
-            let money = money + Battle.moneyPerFrame();
-            if (money > Battle.maxMoney()) { let money = Battle.maxMoney(); }
-            do Battle.tickCooldowns(cooldowns);
-
-            // 3. unit logic
-            let i = 0;
-            while (i < n) {
-                let u = units[i];
-                if (u.isActive()) { do u.update(castle); }
-                let i = i + 1;
-            }
-
-            // 4. drawing
-            // >> [CHANGED] no castle redraw here any more (a full redraw is expensive and would reset B's caches)
-            do Renderer.drawUnits(units, n);
-            // >> [CHANGED] drawHud has B's 3-argument form: castle HP number and bars, time left, cooldown slots
-            do Renderer.drawHud(castle, cooldowns, Battle.timeLimit() - frame);
-            // >> [NEW] money and the selection marker have their own calls; each one redraws only when its value changed
-            do Renderer.drawMoney(money);
-            do Renderer.drawSelection(selected);
-
-            // 5. win / lose
             if (result = Battle.RUNNING()) {
+                let slot = Input.spawnIndex(key);
+                if (~(slot < 0)) {
+                    if (slot < UnitTable.numCats()) { let selected = slot; }
+                }
+                if (Input.isDeploy(key)) {
+                    let paid = Battle.trySpawnCat(units, n, cooldowns, money, selected);
+                    if (~(paid < 0)) { let money = money - paid; }
+                }
+
+                // 2. money and cooldowns
+                let money = money + Battle.moneyPerFrame();
+                if (money > Battle.maxMoney()) { let money = Battle.maxMoney(); }
+                do Battle.tickCooldowns(cooldowns);
+
+                // 3. unit logic
+                let i = 0;
+                while (i < n) {
+                    let u = units[i];
+                    if (u.isActive()) { do u.update(castle); }
+                    let i = i + 1;
+                }
+
+                // 4. drawing (all incremental)
+                do Renderer.drawUnits(units, n);
+                do Renderer.drawHud(castle, cooldowns);
+                do Renderer.drawMoney(money, Battle.maxMoney());
+                do Renderer.drawSelection(selected);
+
+                // 5. win check
                 if (castle.isDestroyed()) {
                     let result = Battle.WIN();
-                } else {
-                    if (frame > (Battle.timeLimit() - 2)) { let result = Battle.LOSE(); }
                 }
-            }
 
-            let frame = frame + 1;
-            do Sys.wait(Battle.frameMs());
+                do Sys.wait(Battle.frameMs());
+            }
         }
 
         // ---- cleanup: Jack has no garbage collector ----
@@ -155,20 +146,45 @@ class Battle {
     }
 
     /**
-     * Pauses the battle. Shows the pause message and waits inside its own loop, so frames, money, cooldowns and units
-     * all stand still. P resumes (returns RUNNING() = -2, which the battle loop treats as "keep going"); ESC returns QUIT() = -1.
+     * Pauses the battle and displays a centered two-option menu:
+     *   0 = Resume Game (returns RUNNING())
+     *   1 = Main Menu   (returns QUIT())
+     * UP/DOWN (or LEFT/RIGHT) switches option, SPACE/ENTER confirms, P resumes, ESC quits to menu.
      */
     function int pause() {
-        var int key, result;
+        var int key, result, selected, prevSelected;
         var boolean done;
-        do Renderer.drawPause();
+        let selected = 0;
+        let prevSelected = 0;
+        do Renderer.drawPause(selected);
         let done = false;
         let result = Battle.RUNNING();
         while (~done) {
             let key = Input.poll();
-            if (Input.isPause(key)) { let done = true; }
+            if (Input.isUp(key) | Input.isLeft(key)) {
+                let selected = 0;
+            }
+            if (Input.isDown(key) | Input.isRight(key)) {
+                let selected = 1;
+            }
+            if (~(selected = prevSelected)) {
+                do Renderer.updatePauseCursor(selected);
+                let prevSelected = selected;
+            }
+            if (Input.isPause(key)) {
+                let result = Battle.RUNNING();
+                let done = true;
+            }
             if (Input.isEsc(key)) {
                 let result = Battle.QUIT();
+                let done = true;
+            }
+            if (Input.isConfirm(key) | Input.isEnter(key)) {
+                if (selected = 0) {
+                    let result = Battle.RUNNING();
+                } else {
+                    let result = Battle.QUIT();
+                }
                 let done = true;
             }
             do Sys.wait(Battle.frameMs());
