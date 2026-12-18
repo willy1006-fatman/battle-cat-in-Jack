@@ -1,13 +1,11 @@
 /**
- * All battle drawing with fine-grained incremental updates. Owner: B.
- * Rule: Battle calls drawUnits and drawHud EVERY frame, so they must stay cheap: redraw only what changed.
+ * All battle drawing with fine-grained incremental updates (Battle Cats layout). Owner: B.
+ * Rule: Battle calls drawUnits, drawHud, drawMoney and drawSelection EVERY frame, so they redraw only what changed.
  * Rule: never put a string constant inside code that runs every frame (see docs/interfaces.md, Jack pitfalls).
  */
 class Renderer {
     static Array lastX, lastType, lastCooldowns;
-    static int maxCastleHp, lastCastleHp, lastFramesLeft;
-    static int lastOverheadFill, lastHudFill;
-    // >> [NEW] caches for the money number and the selected-cat marker (-1 = nothing drawn yet)
+    static int lastCastleHp, lastOverheadFill;
     static int lastMoney, lastSelected;
 
     /** Allocates per-slot and HUD caches. Call once at program start. */
@@ -33,23 +31,19 @@ class Renderer {
             let i = i + 1;
         }
 
-        let maxCastleHp = 0;
         let lastCastleHp = -1;
-        let lastFramesLeft = -1;
         let lastOverheadFill = -1;
-        let lastHudFill = -1;
-        // >> [NEW] reset the two new caches
         let lastMoney = -1;
         let lastSelected = -1;
         return;
     }
 
-    /** y pixel of the ground line. Units stand on it: their top is groundY() minus the sprite height. */
-    function int groundY() { return 200; }
+    /** y pixel of the ground line. Leaves y = 191..255 for the bottom cat deployment bar. */
+    function int groundY() { return 180; }
 
-    /** Clears the screen, resets incremental caches, and draws static background and HUD labels. */
+    /** Clears the screen, resets caches, and draws top bar, ground line, and bottom cat cards. */
     function void drawBackground() {
-        var int i, gx;
+        var int i, gx, baseCol, cardLeft, cardRight;
         let i = 0;
         while (i < UnitTable.poolSize()) {
             let lastX[i] = -1;
@@ -61,69 +55,86 @@ class Renderer {
             let i = i + 1;
         }
 
-        let maxCastleHp = 0;
         let lastCastleHp = -1;
-        let lastFramesLeft = -1;
         let lastOverheadFill = -1;
-        let lastHudFill = -1;
-        // >> [NEW] reset the two new caches, so the first drawMoney and drawSelection after a background redraw really draw
         let lastMoney = -1;
         let lastSelected = -1;
 
         do Screen.clearScreen();
-        do Screen.setColor(true);
 
-        // Top HUD divider and ground line with subtle grass ticks
-        do Screen.drawLine(0, 35, 511, 35);
+        // Top bar text: compact hint on top-left, Money on top-right, Pause button on far top-right
+        do Output.moveCursor(0, 0);
+        do Output.printString("1-5:Cat SPC:Go P:Pause");
+        do Output.moveCursor(0, 35);
+        do Output.printString("Money:");
+        do Output.moveCursor(0, 53);
+        do Output.printString("[P] PAUSE");
+
+        // Pause button border box and top divider line
+        do Screen.setColor(true);
+        do Renderer.drawRectOutline(421, 0, 498, 12);
+        do Screen.drawLine(0, 15, 511, 15);
+
+        // Ground line with subtle grass ticks
         do Screen.drawLine(0, Renderer.groundY(), 511, Renderer.groundY());
         let gx = 8;
         while (gx < 504) {
             do Screen.drawLine(gx, Renderer.groundY() + 3, gx + 4, Renderer.groundY() + 3);
-            do Screen.drawLine(gx + 6, Renderer.groundY() + 7, gx + 9, Renderer.groundY() + 7);
+            do Screen.drawLine(gx + 6, Renderer.groundY() + 6, gx + 9, Renderer.groundY() + 6);
             let gx = gx + 20;
         }
 
-        do Output.moveCursor(0, 0);
-        do Output.printString("Castle HP:");
-        do Output.moveCursor(0, 26);
-        do Output.printString("Time:");
-        // >> [NEW] label for the money number (drawMoney prints the number at row 0, column 47)
-        do Output.moveCursor(0, 40);
-        do Output.printString("Money:");
+        // Bottom cat deployment panel divider
+        do Screen.drawLine(0, 191, 511, 191);
+
+        // Draw static cat cards at the bottom (names, prices, cooldown labels)
         let i = 0;
-        while (i < UnitTable.numCats()) {
-            do Output.moveCursor(1, i * 12);
-            do Output.printString("[");
-            do Output.printInt(i + 1);
-            do Output.printString("]");
-            // >> [NEW] price of this cat under its label (drawn once; prices never change during a battle)
-            do Output.moveCursor(2, i * 12);
+        while ((i < UnitTable.numCats()) & (i < 5)) {
+            let baseCol = 2 + (i * 12);
+            let cardLeft = (baseCol * 8) - 2;
+            let cardRight = cardLeft + 92;
+
+            // Row 18: cat name (col baseCol is reserved for the '*' selection marker)
+            do Output.moveCursor(18, baseCol + 1);
+            do Renderer.printCatName(i);
+
+            // Row 19: price
+            do Output.moveCursor(19, baseCol + 1);
             do Output.printString("$");
             do Output.printInt(UnitTable.cost(i));
+
+            // Row 20: cooldown label (value printed incrementally by drawCooldownSlot)
+            do Output.moveCursor(20, baseCol + 1);
+            do Output.printString("CD:");
+
+            // Card border and cooldown bar frame
+            do Renderer.drawRectOutline(cardLeft, 195, cardRight, 246);
+            do Renderer.drawRectOutline(cardLeft + 6, 234, cardRight - 6, 241);
+
             let i = i + 1;
         }
-        // >> [CHANGED] row 2 now holds the prices, so the legend moved below the HUD divider (rows 4 and 5) and gained the new keys
-        do Output.moveCursor(4, 0);
-        do Output.printString("[n] = cooldown frames   * = selected cat   $ = price");
-        do Output.moveCursor(5, 0);
-        do Output.printString("Keys: 1-5 select, SPACE deploy, P pause");
         return;
     }
 
-    /** Draws the castle structure once and initializes its overhead HP bar. */
+    /** Prints the Battle Cats unit name for slot index (called once during drawBackground). */
+    function void printCatName(int index) {
+        if (index = 0) { do Output.printString("1:BasicCat"); return; }
+        if (index = 1) { do Output.printString("2:TankCat"); return; }
+        if (index = 2) { do Output.printString("3:AxeCat"); return; }
+        if (index = 3) { do Output.printString("4:GrossCat"); return; }
+        do Output.printString("5:CowCat");
+        return;
+    }
+
+    /** Draws the left-edge enemy castle once and initializes its overhead HP text and bar. */
     function void drawCastle(Castle c) {
-        var int x, x2, bot, top, w, midX, hp;
+        var int x, x2, bot, top, w, midX;
         let x = c.getX();
         let w = Castle.width();
         let x2 = (x + w) - 1;
         let bot = Renderer.groundY();
         let top = bot - 64;
         let midX = x + (w / 2);
-        let hp = c.getHp();
-
-        if (hp > maxCastleHp) {
-            let maxCastleHp = hp;
-        }
 
         if ((x < 0) | (x2 > 511) | (w < 12)) {
             return;
@@ -135,7 +146,7 @@ class Renderer {
 
         do Screen.setColor(true);
 
-        // Roof flag pole and pennant
+        // Roof flag pole and pennant facing right toward the battlefield
         do Screen.drawLine(midX, top, midX, top + 10);
         do Screen.drawRectangle(midX, top + 1, midX + 5, top + 5);
 
@@ -153,15 +164,27 @@ class Renderer {
         do Screen.drawRectangle(x2 - 6, top + 22, x2 - 4, top + 28);
         do Screen.drawRectangle(midX - 4, bot - 16, midX + 4, bot - 1);
 
-        // Draw overhead HP bar separately without touching the castle body later
+        // Static "HP:" label above the overhead HP bar (row 8: y = 88..98)
+        do Output.moveCursor(8, 0);
+        do Output.printString("HP:");
+
+        // Initialize overhead HP text and bar
         let lastOverheadFill = -1;
+        let lastCastleHp = c.getHp();
+        do Renderer.drawCastleHpText(c.getHp(), c.getMaxHp());
         do Renderer.drawCastleHpBar(c);
         return;
     }
 
-    /** Updates ONLY the HP bar above the castle roof without redrawing the castle. */
+    /** Updates ONLY the "cur/max" HP numbers above the castle HP bar (row 8, col 3). */
+    function void drawCastleHpText(int hp, int maxHp) {
+        do Renderer.printRatio(8, 3, hp, maxHp, 9);
+        return;
+    }
+
+    /** Updates ONLY the HP bar above the castle roof (y = 102..108) without redrawing the castle. */
     function void drawCastleHpBar(Castle c) {
-        var int x, x2, top, w, barTop, barBot, innerLeft, innerRight, innerW, fill;
+        var int x, x2, w, barTop, barBot, innerLeft, innerRight, innerW, fill;
         let x = c.getX();
         let w = Castle.width();
         let x2 = (x + w) - 1;
@@ -169,24 +192,20 @@ class Renderer {
             return;
         }
 
-        let top = Renderer.groundY() - 64;
-        let barTop = top - 10;
-        let barBot = top - 4;
+        let barTop = 102;
+        let barBot = 108;
         let innerLeft = x + 1;
         let innerRight = x2 - 1;
         let innerW = (innerRight - innerLeft) + 1;
 
-        let fill = Renderer.computeBarFill(c.getHp(), maxCastleHp, innerW);
+        let fill = Renderer.computeBarFill(c.getHp(), c.getMaxHp(), innerW);
         if (fill = lastOverheadFill) {
             return;
         }
 
         // Draw 1px border frame
         do Screen.setColor(true);
-        do Screen.drawLine(x, barTop, x2, barTop);
-        do Screen.drawLine(x, barBot, x2, barBot);
-        do Screen.drawLine(x, barTop, x, barBot);
-        do Screen.drawLine(x2, barTop, x2, barBot);
+        do Renderer.drawRectOutline(x, barTop, x2, barBot);
 
         // Redraw interior fill only
         do Screen.setColor(false);
@@ -199,100 +218,139 @@ class Renderer {
         return;
     }
 
-    /** Updates ONLY the top HUD HP bar (x = 132..195, y = 2..9) when its fill width changes. */
-    function void drawHudHpBar(int hp) {
-        var int fill;
-        let fill = Renderer.computeBarFill(hp, maxCastleHp, 62);
-        if (fill = lastHudFill) {
-            return;
+    /** Updates ONLY one cat's cooldown number and visual recharge bar inside its bottom card. */
+    function void drawCooldownSlot(int index, int cd) {
+        var int baseCol, cardLeft, cardRight, innerLeft, innerRight, innerW, maxCd, ready, fill;
+        if ((index < 0) | (~(index < 5))) { return; }
+
+        let baseCol = 2 + (index * 12);
+        let cardLeft = (baseCol * 8) - 2;
+        let cardRight = cardLeft + 92;
+
+        // Print cooldown frames at row 20, col baseCol + 4 (padded to 4 chars)
+        do Renderer.printPaddedNum(20, baseCol + 4, cd, 4);
+
+        // Update recharge bar inside (cardLeft + 6, 234) .. (cardRight - 6, 241)
+        let innerLeft = cardLeft + 7;
+        let innerRight = cardRight - 7;
+        let innerW = (innerRight - innerLeft) + 1;
+        let maxCd = UnitTable.cooldown(index);
+
+        if (cd = 0) {
+            let fill = innerW;
+        } else {
+            let ready = maxCd - cd;
+            if (ready < 0) { let ready = 0; }
+            let fill = Renderer.computeBarFill(ready, maxCd, innerW);
         }
 
-        // Draw 1px border frame
-        do Screen.setColor(true);
-        do Screen.drawLine(132, 2, 195, 2);
-        do Screen.drawLine(132, 9, 195, 9);
-        do Screen.drawLine(132, 2, 132, 9);
-        do Screen.drawLine(195, 2, 195, 9);
-
-        // Redraw interior fill only (x = 133..194)
         do Screen.setColor(false);
-        do Screen.drawRectangle(133, 3, 194, 8);
+        do Screen.drawRectangle(innerLeft, 235, innerRight, 240);
         if (fill > 0) {
             do Screen.setColor(true);
-            do Screen.drawRectangle(133, 3, (133 + fill) - 1, 8);
-        }
-        let lastHudFill = fill;
-        return;
-    }
-
-    /** Updates ONLY one cat's cooldown number and ready box on row 1. */
-    function void drawCooldownSlot(int index, int cd) {
-        var int boxX;
-        do Renderer.printNum(1, (index * 12) + 4, cd);
-        let boxX = (index * 96) + 74;
-        if ((boxX + 10) < 512) {
-            do Screen.setColor(false);
-            do Screen.drawRectangle(boxX, 13, boxX + 10, 19);
-            do Screen.setColor(true);
-            if (cd = 0) {
-                do Screen.drawRectangle(boxX, 13, boxX + 10, 19);
-            } else {
-                do Screen.drawLine(boxX, 13, boxX + 10, 13);
-                do Screen.drawLine(boxX, 19, boxX + 10, 19);
-                do Screen.drawLine(boxX, 13, boxX, 19);
-                do Screen.drawLine(boxX + 10, 13, boxX + 10, 19);
-            }
+            do Screen.drawRectangle(innerLeft, 235, (innerLeft + fill) - 1, 240);
         }
         return;
     }
 
-    // >> [NEW] same style as drawCooldownSlot: redraw only when the value changed
-    /** Updates ONLY the money number (row 0, column 47) when it changed since last call. */
-    function void drawMoney(int money) {
+    /** Updates ONLY the top-right money display "cur/max" (row 0, col 41) when money changed. */
+    function void drawMoney(int money, int maxMoney) {
         if (money = lastMoney) {
             return;
         }
-        do Renderer.printNum(0, 47, money);
+        do Renderer.printRatio(0, 41, money, maxMoney, 9);
         let lastMoney = money;
         return;
     }
 
-    // >> [NEW] marker sits in the free column between a cat's "[n]" label and its cooldown number
-    /** Updates ONLY the selection marker: "*" after the selected cat's label, blank after the others. Redraws only when the selection changed. */
+    /** Updates ONLY the '*' marker and outer highlight border for the selected cat card. */
     function void drawSelection(int selected) {
-        var int i;
+        var int i, baseCol, cardLeft, cardRight;
         if (selected = lastSelected) {
             return;
         }
         let i = 0;
-        while (i < UnitTable.numCats()) {
-            do Output.moveCursor(1, (i * 12) + 3);
+        while ((i < UnitTable.numCats()) & (i < 5)) {
+            let baseCol = 2 + (i * 12);
+            let cardLeft = (baseCol * 8) - 2;
+            let cardRight = cardLeft + 92;
+
+            do Output.moveCursor(18, baseCol);
             if (i = selected) {
                 do Output.printChar(42);
+                do Screen.setColor(true);
             } else {
                 do Output.printChar(32);
+                do Screen.setColor(false);
             }
+            do Renderer.drawRectOutline(cardLeft - 1, 194, cardRight + 1, 247);
             let i = i + 1;
         }
         let lastSelected = selected;
         return;
     }
 
-    // >> [NEW] pause overlay on rows 6 and 7 (y 66 to 87): clear of the HUD, the castle and the units
-    /** Shows the pause message. Called once when the battle pauses (the strings are only created that once). */
-    function void drawPause() {
-        do Output.moveCursor(6, 28);
+    /** Draws the centered pause modal with two options: Resume Game (0) and Main Menu (1). */
+    function void drawPause(int selected) {
+        // Clear modal region (x = 144..367, y = 40..136) - clear of HUD, castle, and ground units
+        do Screen.setColor(false);
+        do Screen.drawRectangle(144, 40, 367, 136);
+
+        // Draw double frame border
+        do Screen.setColor(true);
+        do Renderer.drawRectOutline(144, 40, 367, 136);
+        do Renderer.drawRectOutline(146, 42, 365, 134);
+
+        // Title and divider
+        do Output.moveCursor(5, 28);
         do Output.printString("PAUSED");
-        do Output.moveCursor(7, 20);
-        do Output.printString("P: resume    ESC: quit");
+        do Screen.drawLine(156, 69, 355, 69);
+
+        // Two menu options
+        do Output.moveCursor(7, 25);
+        do Output.printString("Resume Game");
+        do Output.moveCursor(9, 25);
+        do Output.printString("Main Menu");
+
+        // Controls hint inside modal
+        do Output.moveCursor(11, 19);
+        do Output.printString("UP/DN:Sel  SPACE:OK");
+
+        // Draw selection arrow
+        do Renderer.updatePauseCursor(selected);
         return;
     }
 
-    // >> [NEW] erases exactly what drawPause drew
-    /** Erases the pause message (y 66 to 87) so nothing is left behind when the battle resumes. */
+    /** Updates ONLY the '>' selection arrow inside the pause modal (no string literals). */
+    function void updatePauseCursor(int selected) {
+        do Output.moveCursor(7, 23);
+        if (selected = 0) {
+            do Output.printChar(62);
+        } else {
+            do Output.printChar(32);
+        }
+        do Output.moveCursor(9, 23);
+        if (selected = 1) {
+            do Output.printChar(62);
+        } else {
+            do Output.printChar(32);
+        }
+        return;
+    }
+
+    /** Erases the centered pause modal so nothing is left behind when the battle resumes. */
     function void clearPause() {
         do Screen.setColor(false);
-        do Screen.drawRectangle(0, 66, 511, 87);
+        do Screen.drawRectangle(144, 40, 367, 136);
+        return;
+    }
+
+    /** Helper: draws a 1px rectangle outline using the current Screen color. */
+    function void drawRectOutline(int x1, int y1, int x2, int y2) {
+        do Screen.drawLine(x1, y1, x2, y1);
+        do Screen.drawLine(x1, y2, x2, y2);
+        do Screen.drawLine(x1, y1, x1, y2);
+        do Screen.drawLine(x2, y1, x2, y2);
         return;
     }
 
@@ -311,9 +369,7 @@ class Renderer {
         return fill;
     }
 
-    /**
-     * Erases what was drawn for the first n pool slots last frame, then draws every active unit.
-     */
+    /** Erases what was drawn for the first n pool slots last frame, then draws every active unit. */
     function void drawUnits(Array units, int n) {
         var int i, y;
         var Unit u;
@@ -340,32 +396,22 @@ class Renderer {
     }
 
     /**
-     * Incrementally updates only the HUD parts whose values changed since last frame.
+     * Incrementally updates ONLY the castle overhead HP (text + bar) and changed cat cooldown slots.
      */
-    function void drawHud(Castle castle, Array cooldowns, int framesLeft) {
+    function void drawHud(Castle castle, Array cooldowns) {
         var int i, cur, cd;
 
-        // 1. Castle HP: update number and HP bars only (never redraws the castle body)
+        // 1. Castle HP: update overhead text and bar only (never redraws castle body)
         let cur = castle.getHp();
-        if (cur > maxCastleHp) {
-            let maxCastleHp = cur;
-        }
         if (~(cur = lastCastleHp)) {
-            do Renderer.printNum(0, 11, cur);
-            do Renderer.drawHudHpBar(cur);
+            do Renderer.drawCastleHpText(cur, castle.getMaxHp());
             do Renderer.drawCastleHpBar(castle);
             let lastCastleHp = cur;
         }
 
-        // 2. Remaining battle frames: update only when changed
-        if (~(framesLeft = lastFramesLeft)) {
-            do Renderer.printNum(0, 32, framesLeft);
-            let lastFramesLeft = framesLeft;
-        }
-
-        // 3. Per-cat cooldowns: update only slots whose cooldown changed
+        // 2. Per-cat cooldowns at bottom: update only slots whose cooldown changed
         let i = 0;
-        while (i < UnitTable.numCats()) {
+        while ((i < UnitTable.numCats()) & (i < 5)) {
             let cd = cooldowns[i];
             if (~(cd = lastCooldowns[i])) {
                 do Renderer.drawCooldownSlot(i, cd);
@@ -376,20 +422,46 @@ class Renderer {
         return;
     }
 
-    /** Prints value at (row, col) padded with spaces to 5 characters, so shorter numbers erase longer ones. */
-    function void printNum(int row, int col, int value) {
+    /** Returns character count of value when printed by Output.printInt. */
+    function int numDigits(int value) {
         var int digits, v;
         let digits = 1;
         let v = value;
+        if (v < 0) {
+            let digits = digits + 1;
+            let v = -v;
+        }
         while (v > 9) {
             let v = v / 10;
             let digits = digits + 1;
         }
+        return digits;
+    }
+
+    /** Prints value at (row, col) padded with spaces to width characters (no string literals). */
+    function void printPaddedNum(int row, int col, int value, int width) {
+        var int len;
+        let len = Renderer.numDigits(value);
         do Output.moveCursor(row, col);
         do Output.printInt(value);
-        while (digits < 5) {
+        while (len < width) {
             do Output.printChar(32);
-            let digits = digits + 1;
+            let len = len + 1;
+        }
+        return;
+    }
+
+    /** Prints "cur/max" at (row, col), padded with spaces to totalWidth characters (no string literals). */
+    function void printRatio(int row, int col, int cur, int max, int totalWidth) {
+        var int len;
+        let len = (Renderer.numDigits(cur) + 1) + Renderer.numDigits(max);
+        do Output.moveCursor(row, col);
+        do Output.printInt(cur);
+        do Output.printChar(47);
+        do Output.printInt(max);
+        while (len < totalWidth) {
+            do Output.printChar(32);
+            let len = len + 1;
         }
         return;
     }
@@ -448,10 +520,7 @@ class Renderer {
                 do Screen.drawLine(nodeX - 6, 106, nodeX + 6, 106);
                 do Screen.drawLine(nodeX - 6, 106, nodeX, 115);
                 do Screen.drawLine(nodeX + 6, 106, nodeX, 115);
-                do Screen.drawLine(nodeX - 16, 118, nodeX + 16, 118);
-                do Screen.drawLine(nodeX - 16, 168, nodeX + 16, 168);
-                do Screen.drawLine(nodeX - 16, 118, nodeX - 16, 168);
-                do Screen.drawLine(nodeX + 16, 118, nodeX + 16, 168);
+                do Renderer.drawRectOutline(nodeX - 16, 118, nodeX + 16, 168);
             }
 
             let prevX = nodeX;
