@@ -1,7 +1,7 @@
 /**
  * One deployed cat. Units live in a fixed pool created by Battle and are re-used with spawn(); never new/dispose
  * them mid-battle. Owner: A. Stats come from UnitTable; B draws a unit from getType(), getState(), getFrame() and getX().
- * A cat spawns at the left edge (x = 0), walks to the castle, attacks it, and leaves when its lifetime runs out.
+ * A cat spawns at the right edge, walks left toward the enemy castle on the left, attacks it, and leaves when its lifetime runs out.
  */
 class Unit {
     field int type, x, state, timer, atkCooldown, frame, life;
@@ -32,10 +32,11 @@ class Unit {
         return this;
     }
 
-    /** (Re)initialises this slot as a fresh cat of aType at the left edge: state WALK, full lifetime, active. */
+    /** (Re)initialises this slot as a fresh cat of aType at the right edge: state WALK, full lifetime, active. */
     method void spawn(int aType) {
         let type = aType;
-        let x = 0;
+        let x = 512 - UnitTable.width(aType);
+        if (x < 0) { let x = 0; }
         let state = Unit.WALK();
         let timer = 0;
         let atkCooldown = 0;
@@ -61,13 +62,12 @@ class Unit {
     method int getFrame() { return frame; }
 
     /**
-     * Advances this unit by one frame. castle is the target.
-     * Walks until within UnitTable.range(type) of the castle, then attacks every UnitTable.attackInterval(type)
-     * frames with castle.takeDamage(UnitTable.attack(type)). Switches to DYING when lifetime runs out,
-     * and becomes DEAD (inactive) after UnitTable.dyingFrames() frames.
+     * Advances this unit by one frame. castle is the target on the left edge.
+     * Walks left until within UnitTable.range(type) of the castle's right edge, then attacks every
+     * UnitTable.attackInterval(type) frames with castle.takeDamage(UnitTable.attack(type)).
      */
     method void update(Castle castle) {
-        var int stopX;
+        var int stopX, maxX;
 
         if (~active) { return; }
 
@@ -90,12 +90,13 @@ class Unit {
         }
 
         if (state = Unit.WALK()) {
-            let stopX = (castle.getX() - UnitTable.width(type)) - UnitTable.range(type);
-            if (stopX < 0) {
-                let stopX = 0;
+            let stopX = (castle.getX() + Castle.width()) + UnitTable.range(type);
+            let maxX = 512 - UnitTable.width(type);
+            if (stopX > maxX) {
+                let stopX = maxX;
             }
-            let x = x + UnitTable.speed(type);
-            if (~(x < stopX)) {
+            let x = x - UnitTable.speed(type);
+            if (~(x > stopX)) {
                 let x = stopX;
                 let state = Unit.ATTACK();
                 let frame = 0;
