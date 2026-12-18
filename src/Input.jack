@@ -1,6 +1,7 @@
 /**
  * Keyboard helper with edge detection. Owner: C.
- * Key codes: SPACE 32, digits 1..5 are 49..53, P 80 or p 112, left arrow 130, right arrow 132, ESC 140.
+ * Key codes: SPACE 32, ENTER 128, digits 1..5 are 49..53, P 80 or p 112,
+ * left 130, up 131, right 132, down 133, ESC 140.
  */
 class Input {
     static int lastKey;
@@ -32,14 +33,23 @@ class Input {
     /** True for P or p: pause or resume. */
     function boolean isPause(int key) { return ((key = 80) | (key = 112)); }
 
-    /** True for the left arrow (previous stage on the map). */
+    /** True for the left arrow. */
     function boolean isLeft(int key) { return (key = 130); }
 
-    /** True for the right arrow (next stage on the map). */
+    /** True for the up arrow (pause menu navigation). */
+    function boolean isUp(int key) { return (key = 131); }
+
+    /** True for the right arrow. */
     function boolean isRight(int key) { return (key = 132); }
+
+    /** True for the down arrow (pause menu navigation). */
+    function boolean isDown(int key) { return (key = 133); }
 
     /** True for SPACE (confirm). */
     function boolean isConfirm(int key) { return (key = 32); }
+
+    /** True for ENTER (alternative confirm in menus). */
+    function boolean isEnter(int key) { return (key = 128); }
 
     /** True for ESC (quit). */
     function boolean isEsc(int key) { return (key = 140); }
