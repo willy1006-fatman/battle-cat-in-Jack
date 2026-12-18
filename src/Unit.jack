@@ -1,7 +1,7 @@
 /**
  * One deployed cat. Units live in a fixed pool created by Battle and are re-used with spawn(); never new/dispose
  * them mid-battle. Owner: A. Stats come from UnitTable; B draws a unit from getType(), getState(), getFrame() and getX().
- * A cat spawns at the right edge, walks left toward the enemy castle on the left, and keeps attacking it until the battle ends.
+ * A cat spawns under the home flag on the right, walks left toward the enemy castle on the left, and keeps attacking it until the battle ends.
  * Cats have no lifetime: once deployed they stay on the field. DYING and DEAD are kept for a future cause of death.
  * Each cat also has a depth (0 = front lane, larger = further back), chosen by Battle at spawn; B draws deeper cats higher up.
  */
@@ -34,12 +34,13 @@ class Unit {
         return this;
     }
 
-    /** (Re)initialises this slot as a fresh cat of aType at the right edge in lane aDepth (0 = front): state WALK, active. */
+    /** (Re)initialises this slot as a fresh cat of aType centered under the home flag (Castle.homeX()) in lane aDepth (0 = front): state WALK, active. */
     method void spawn(int aType, int aDepth) {
         let type = aType;
         let depth = aDepth;
-        let x = 512 - UnitTable.width(aType);
+        let x = Castle.homeX() - (UnitTable.width(aType) / 2);
         if (x < 0) { let x = 0; }
+        if (x > (512 - UnitTable.width(aType))) { let x = 512 - UnitTable.width(aType); }
         let state = Unit.WALK();
         let timer = 0;
         let atkCooldown = 0;

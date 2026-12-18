@@ -2,7 +2,8 @@
  * Test Main for B: draws the background, castle (on the left), HUD, three cats (depth lanes 0, 2 and 3: two of the
  * same type, drawn at different heights so they do not cover each other) walking in from the right and
  * attacking the castle (so the castle HP text and bar update by themselves), a cooldown slot counting down, money
- * (top right), the remaining time (top center, counts from 1:05 down to 0:06), the pause button (top left),
+ * (top right), the remaining time (top center, counts from 1:05 down to 0:06), the pause button (top left), the
+ * controls hint, the home flag on the right, the CAT LIMIT REACHED! notice (frames 201 to 249),
  * the selection marker, the pause menu (frame 100, cursor moves, then it is cleared) and finally the win and
  * lose animations. Build with tools/run_test.sh b-render.
  */
@@ -46,6 +47,7 @@ class Main {
             do Renderer.drawHud(castle, cooldowns);
             do Renderer.drawMoney(money, Battle.maxMoney());
             do Renderer.drawTimer(65 - (frame / 5));
+            do Renderer.drawNotice((frame > 200) & (frame < 250));
             if (frame < 150) { do Renderer.drawSelection(0); } else { do Renderer.drawSelection(1); }
             if (frame = 100) {
                 do Renderer.drawPause(0);

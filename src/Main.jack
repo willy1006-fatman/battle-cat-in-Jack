@@ -1,5 +1,6 @@
 /**
  * Full game entry point: WorldMap -> Battle -> ResultScreen loop. Winning a level opens the next one on the map.
+ * Pressing ESC on the map ends the game with a goodbye screen, so the program does not look frozen.
  */
 class Main {
     function void main() {
@@ -21,6 +22,20 @@ class Main {
             }
             let level = WorldMap.run();
         }
+        do Main.showEnding();
+        return;
+    }
+
+    /** Goodbye screen shown when the player quits from the map: a framed banner in the middle of the screen. */
+    function void showEnding() {
+        do Screen.clearScreen();
+        do Screen.setColor(true);
+        do Screen.drawRectangle(152, 84, 359, 87);
+        do Screen.drawRectangle(152, 136, 359, 139);
+        do Output.moveCursor(9, 22);
+        do Renderer.say("THANKS FOR PLAYING!");
+        do Output.moveCursor(11, 25);
+        do Renderer.say("See you again!");
         return;
     }
 }

@@ -1,7 +1,7 @@
 /**
  * One battle: owns the game loop, the unit pool, the castle and the money. Owner: C.
- * Rules: money grows every frame up to maxMoney(); the player selects a cat with the number keys and deploys the
- * selected cat with SPACE (needs enough money and a finished cooldown); the player wins by destroying the enemy
+ * Rules: money grows every frame up to maxMoney(); the player selects a cat with the number keys or LEFT/RIGHT and
+ * deploys the selected cat with SPACE (needs enough money and a finished cooldown); the player wins by destroying the enemy
  * castle on the left and loses when the time limit runs out; P opens the pause menu (Resume Game / Main Menu).
  * The clock stops while the game is paused.
  */
@@ -23,8 +23,11 @@ class Battle {
     /** Milliseconds per frame (passed to Sys.wait). */
     function int frameMs() { return 30; }
 
-    /** Money added every frame. */
-    function int moneyPerFrame() { return 5; }
+    /** Money added every frame (2 is about 66 per second). */
+    function int moneyPerFrame() { return 2; }
+
+    /** Frames the "CAT LIMIT REACHED!" notice stays on screen after a deploy fails because the field is full. */
+    function int noticeFrames() { return 45; }
 
     /** Money at the start of a battle. */
     function int startMoney() { return 0; }
@@ -43,7 +46,7 @@ class Battle {
         var Array units, cooldowns;
         var Castle castle;
         var Unit u;
-        var int n, i, key, slot, result, money, selected, paid, secondsLeft, subFrames;
+        var int n, i, key, slot, result, money, selected, paid, secondsLeft, subFrames, notice;
 
         // ---- setup ----
         let n = UnitTable.poolSize();
@@ -54,6 +57,7 @@ class Battle {
         let selected = 0;
         let secondsLeft = Battle.timeLimit();
         let subFrames = 0;
+        let notice = 0;
 
         do Anim.playIntro(level);
         do Renderer.drawBackground();
@@ -75,10 +79,24 @@ class Battle {
                 if (~(slot < 0)) {
                     if (slot < UnitTable.numCats()) { let selected = slot; }
                 }
+                // LEFT/RIGHT move the selection through the cats in use, wrapping around at both ends
+                if (Input.isLeft(key)) {
+                    let selected = selected - 1;
+                    if (selected < 0) { let selected = UnitTable.numCats() - 1; }
+                }
+                if (Input.isRight(key)) {
+                    let selected = selected + 1;
+                    if (~(selected < UnitTable.numCats())) { let selected = 0; }
+                }
                 if (Input.isDeploy(key)) {
+                    // field full: show the notice instead of deploying
+                    if (Battle.freeUnit(units, n) = null) {
+                        let notice = Battle.noticeFrames();
+                    }
                     let paid = Battle.trySpawnCat(units, n, cooldowns, money, selected);
                     if (~(paid < 0)) { let money = money - paid; }
                 }
+                if (notice > 0) { let notice = notice - 1; }
 
                 // stir the random numbers every frame, so the player's timing changes which lanes cats get
                 do Battle.random(2);
@@ -102,6 +120,7 @@ class Battle {
                 do Renderer.drawMoney(money, Battle.maxMoney());
                 do Renderer.drawSelection(selected);
                 do Renderer.drawTimer(secondsLeft);
+                do Renderer.drawNotice(notice > 0);
 
                 // 5. win check
                 if (castle.isDestroyed()) {

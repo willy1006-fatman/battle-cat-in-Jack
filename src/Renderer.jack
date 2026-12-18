@@ -7,7 +7,7 @@
 class Renderer {
     static Array lastX, lastY, lastType, lastCooldowns;
     static int lastCastleHp, lastOverheadFill;
-    static int lastMoney, lastSelected, lastTimer;
+    static int lastMoney, lastSelected, lastTimer, lastNotice, hpCol;
 
     /** Allocates per-slot and HUD caches. Call once at program start. */
     function void init() {
@@ -39,6 +39,8 @@ class Renderer {
         let lastMoney = -1;
         let lastSelected = -1;
         let lastTimer = -1;
+        let lastNotice = -1;
+        let hpCol = 0;
         return;
     }
 
@@ -54,6 +56,19 @@ class Renderer {
 
     /** y pixel of the ground line. Leaves y = 191..255 for the bottom cat deployment bar. */
     function int groundY() { return 180; }
+
+    /**
+     * y of the road's back edge line. The road is the strip between this line and groundY() (its front edge): the feet
+     * of every depth lane land inside it, so every cat stands on the road.
+     */
+    function int roadTop() {
+        return (Renderer.groundY() - ((UnitTable.poolSize() - 1) * Renderer.laneStep())) - 2;
+    }
+
+    /** y of the middle of the road. The enemy castle and the home flag stand on it. */
+    function int roadMid() {
+        return (Renderer.roadTop() + Renderer.groundY()) / 2;
+    }
 
     /** Pixels a unit is drawn higher for each depth lane behind the front one (lane 0 stands on the ground line). Kept small for a flat viewing angle, so cats behind never look like they stand on the heads of cats in front. */
     function int laneStep() { return 2; }
@@ -97,24 +112,32 @@ class Renderer {
         let lastMoney = -1;
         let lastSelected = -1;
         let lastTimer = -1;
+        let lastNotice = -1;
 
         do Screen.clearScreen();
 
-        // Top bar: pause button on the left, remaining time in the middle, money on the right
-        do Output.moveCursor(0, 1);
+        // Top bar on text row 1 (y = 11..21), so nothing touches the top edge of the screen:
+        // pause button on the left, remaining time in the middle, money on the right
+        do Output.moveCursor(1, 1);
         do Renderer.say("[P] PAUSE");
-        do Output.moveCursor(0, 27);
+        do Output.moveCursor(1, 27);
         do Renderer.say("TIME");
-        do Output.moveCursor(0, 48);
+        do Output.moveCursor(1, 48);
         do Renderer.say("Money:");
 
         // Pause button border box (around columns 1 to 9) and top divider line
         do Screen.setColor(true);
-        do Renderer.drawRectOutline(4, 0, 83, 12);
-        do Screen.drawLine(0, 15, 511, 15);
+        do Renderer.drawRectOutline(4, 8, 83, 23);
+        do Screen.drawLine(0, 27, 511, 27);
+
+        // Controls hint under the top bar (row 3, y = 33..43)
+        do Output.moveCursor(3, 9);
+        do Renderer.say("1-5 or LEFT/RIGHT: choose cat   SPACE: deploy");
 
         // Ground line with subtle grass ticks
         do Screen.drawLine(0, Renderer.groundY(), 511, Renderer.groundY());
+        // Back edge of the road: with the ground line it forms the strip every cat stands on
+        do Screen.drawLine(0, Renderer.roadTop(), 511, Renderer.roadTop());
         let gx = 8;
         while (gx < 504) {
             do Screen.drawLine(gx, Renderer.groundY() + 3, gx + 4, Renderer.groundY() + 3);
@@ -170,7 +193,7 @@ class Renderer {
         let x = c.getX();
         let w = Castle.width();
         let x2 = (x + w) - 1;
-        let bot = Renderer.groundY();
+        let bot = Renderer.roadMid();
         let top = bot - 64;
         let midX = x + (w / 2);
 
@@ -202,9 +225,13 @@ class Renderer {
         do Screen.drawRectangle(x2 - 6, top + 22, x2 - 4, top + 28);
         do Screen.drawRectangle(midX - 4, bot - 16, midX + 4, bot - 1);
 
-        // Static "HP:" label above the overhead HP bar (row 8: y = 88..98)
-        do Output.moveCursor(8, 0);
+        // Static "HP:" label above the overhead HP bar (row 8: y = 88..98), lined up with the castle's left edge
+        let hpCol = x / 8;
+        do Output.moveCursor(8, hpCol);
         do Renderer.say("HP:");
+
+        // The player's home flag on the right, where cats appear
+        do Renderer.drawHomeFlag();
 
         // Initialize overhead HP text and bar
         let lastOverheadFill = -1;
@@ -214,9 +241,9 @@ class Renderer {
         return;
     }
 
-    /** Updates ONLY the "cur/max" HP numbers above the castle HP bar (row 8, col 3). */
+    /** Updates ONLY the "cur/max" HP numbers above the castle HP bar (row 8, right after the "HP:" label). */
     function void drawCastleHpText(int hp, int maxHp) {
-        do Renderer.printRatio(8, 3, hp, maxHp, 9);
+        do Renderer.printRatio(8, hpCol + 3, hp, maxHp, 9);
         return;
     }
 
@@ -291,17 +318,17 @@ class Renderer {
         return;
     }
 
-    /** Updates ONLY the top-right money display "cur/max" (row 0, col 54) when money changed. */
+    /** Updates ONLY the top-right money display "cur/max" (row 1, col 54) when money changed. */
     function void drawMoney(int money, int maxMoney) {
         if (money = lastMoney) {
             return;
         }
-        do Renderer.printRatio(0, 54, money, maxMoney, 9);
+        do Renderer.printRatio(1, 54, money, maxMoney, 9);
         let lastMoney = money;
         return;
     }
 
-    /** Updates ONLY the top-center remaining time as "M:SS" (row 0, col 32) when it changed. Negative shows 0:00. */
+    /** Updates ONLY the top-center remaining time as "M:SS" (row 1, col 32) when it changed. Negative shows 0:00. */
     function void drawTimer(int seconds) {
         var int m, sec, len;
         if (seconds = lastTimer) {
@@ -311,7 +338,7 @@ class Renderer {
         if (seconds < 0) { let seconds = 0; }
         let m = seconds / 60;
         let sec = seconds - (m * 60);
-        do Output.moveCursor(0, 32);
+        do Output.moveCursor(1, 32);
         do Output.printInt(m);
         do Output.printChar(58);
         do Output.printChar(48 + (sec / 10));
@@ -353,28 +380,28 @@ class Renderer {
 
     /** Draws the centered pause modal with two options: Resume Game (0) and Main Menu (1). */
     function void drawPause(int selected) {
-        // Clear modal region (x = 144..367, y = 40..136) - clear of HUD, castle, and ground units
+        // Clear modal region (x = 144..367, y = 51..147), below the top bar and the controls hint
         do Screen.setColor(false);
-        do Screen.drawRectangle(144, 40, 367, 136);
+        do Screen.drawRectangle(144, 51, 367, 147);
 
         // Draw double frame border
         do Screen.setColor(true);
-        do Renderer.drawRectOutline(144, 40, 367, 136);
-        do Renderer.drawRectOutline(146, 42, 365, 134);
+        do Renderer.drawRectOutline(144, 51, 367, 147);
+        do Renderer.drawRectOutline(146, 53, 365, 145);
 
         // Title and divider
-        do Output.moveCursor(5, 28);
+        do Output.moveCursor(6, 28);
         do Renderer.say("PAUSED");
-        do Screen.drawLine(156, 69, 355, 69);
+        do Screen.drawLine(156, 80, 355, 80);
 
         // Two menu options
-        do Output.moveCursor(7, 25);
+        do Output.moveCursor(8, 25);
         do Renderer.say("Resume Game");
-        do Output.moveCursor(9, 25);
+        do Output.moveCursor(10, 25);
         do Renderer.say("Main Menu");
 
         // Controls hint inside modal
-        do Output.moveCursor(11, 19);
+        do Output.moveCursor(12, 19);
         do Renderer.say("UP/DN:Sel  SPACE:OK");
 
         // Draw selection arrow
@@ -384,13 +411,13 @@ class Renderer {
 
     /** Updates ONLY the '>' selection arrow inside the pause modal (no string literals). */
     function void updatePauseCursor(int selected) {
-        do Output.moveCursor(7, 23);
+        do Output.moveCursor(8, 23);
         if (selected = 0) {
             do Output.printChar(62);
         } else {
             do Output.printChar(32);
         }
-        do Output.moveCursor(9, 23);
+        do Output.moveCursor(10, 23);
         if (selected = 1) {
             do Output.printChar(62);
         } else {
@@ -399,10 +426,62 @@ class Renderer {
         return;
     }
 
-    /** Erases the centered pause modal so nothing is left behind when the battle resumes. */
+    /**
+     * Erases the centered pause modal so nothing is left behind when the battle resumes. Units under it are redrawn by
+     * the next drawUnits; the notice is marked unknown so the next drawNotice redraws it if it is still showing.
+     */
     function void clearPause() {
         do Screen.setColor(false);
-        do Screen.drawRectangle(144, 40, 367, 136);
+        do Screen.drawRectangle(144, 51, 367, 147);
+        let lastNotice = -1;
+        return;
+    }
+
+    /**
+     * Shows (show = true) or hides the "CAT LIMIT REACHED!" notice a little above the middle of the screen
+     * (row 6, y = 66..76). Called every frame; draws only when the state changes.
+     */
+    function void drawNotice(boolean show) {
+        var int state;
+        let state = 0;
+        if (show) { let state = 1; }
+        if (state = lastNotice) {
+            return;
+        }
+        let lastNotice = state;
+        if (show) {
+            do Output.moveCursor(6, 23);
+            do Renderer.say("CAT LIMIT REACHED!");
+        } else {
+            do Screen.setColor(false);
+            do Screen.drawRectangle(184, 66, 327, 76);
+        }
+        return;
+    }
+
+    /** Top y of the home flag pole. The flag hangs above the tallest cat, so cats only ever cross the pole. */
+    function int flagTop() { return 118; }
+
+    /**
+     * Draws the player's home flag at Castle.homeX(): a pole standing in the middle of the road with a square banner on its
+     * right, the same shape as the flag in Anim.playLose. Cats appear under it.
+     */
+    function void drawHomeFlag() {
+        var int px, top;
+        let px = Castle.homeX();
+        let top = Renderer.flagTop();
+        do Screen.setColor(true);
+        do Renderer.drawFlagPole();
+        do Screen.drawRectangle(px + 2, top + 2, px + 27, top + 14);
+        return;
+    }
+
+    /** Redraws only the 2 px flag pole, standing in the middle of the road (units walking past erase it). */
+    function void drawFlagPole() {
+        var int px;
+        let px = Castle.homeX();
+        do Screen.setColor(true);
+        do Screen.drawRectangle(px, Renderer.flagTop(), px + 1, Renderer.roadMid() - 1);
         return;
     }
 
@@ -433,20 +512,29 @@ class Renderer {
     /**
      * Erases what was drawn for the first n pool slots last frame, then draws every active unit from the back lane
      * to the front lane (depth n - 1 down to 0), so cats in front are drawn over cats behind them.
+     * Also repairs the road's back edge under erased units and redraws the home flag pole between the back and front lanes.
      */
     function void drawUnits(Array units, int n) {
-        var int i, x, y, lane;
+        var int i, x, y, lane, roadY;
         var Unit u;
+        let roadY = Renderer.roadTop();
         let i = 0;
         while (i < n) {
             if (~(lastX[i] < 0)) {
                 do Sprites.erase(lastType[i], lastX[i], lastY[i]);
+                // the erased box always covers the road's back edge: put that piece of line back
+                do Screen.setColor(true);
+                do Screen.drawLine(lastX[i], roadY, (lastX[i] + UnitTable.width(lastType[i])) - 1, roadY);
                 let lastX[i] = -1;
             }
             let i = i + 1;
         }
         let lane = n - 1;
         while (~(lane < 0)) {
+            // the home flag stands in the middle of the road: back half of the lanes behind it, front half in front
+            if (lane = ((n / 2) - 1)) {
+                do Renderer.drawFlagPole();
+            }
             let i = 0;
             while (i < n) {
                 let u = units[i];

@@ -1,12 +1,15 @@
 /**
- * The enemy castle on the left edge: the cats' only target. Owner: A.
- * Cats spawn on the right edge, walk left until they reach the castle, and attack it.
+ * The enemy castle on the left side (a little in from the edge): the cats' only target. Owner: A.
+ * Cats spawn under the player's flag on the right (homeX()), walk left until they reach the castle, and attack it.
  */
 class Castle {
     field int hp, maxHp;
 
     /** Width of the castle in pixels. */
     function int width() { return 40; }
+
+    /** x of the player's home flag pole on the right side (not on the edge). Cats spawn centered under it. */
+    function int homeX() { return 464; }
 
     /** Starting HP of the castle for a level (1 and up). */
     function int hpFor(int level) {
@@ -26,8 +29,8 @@ class Castle {
         return this;
     }
 
-    /** Left edge of the castle in pixels (on the left side of the battlefield). */
-    method int getX() { return 0; }
+    /** Left edge of the castle in pixels (on the left side of the battlefield, a little in from the edge). */
+    method int getX() { return 32; }
 
     /** Current HP. */
     method int getHp() { return hp; }

@@ -4,31 +4,34 @@
 
 ## 遊戲規則（簡易版）
 
-- 沒有敵方角色。敵方城堡在畫面**左邊**，貓從**右邊**出發往左走，進入射程後就停下來一直攻擊城堡。
+- 沒有敵方角色。敵方城堡在畫面**左邊**（x = 32，不貼邊），我方主堡是**右邊**的一支旗子（`Castle.homeX()` = 464，樣式和失敗動畫的旗子相同）。貓從旗子底下出生，往左走，進入射程後就停下來一直攻擊城堡。
 - 金錢每幀增加 `Battle.moneyPerFrame()`，上限 `Battle.maxMoney()`，起始 `Battle.startMoney()`。每種貓有價格與冷卻。
-- 數字鍵 1 到 5 **選貓**（目前 1、2 有效），空白鍵**出擊**選中的貓。
+- 數字鍵 1 到 5 或左右方向鍵**選貓**（目前 1、2 有效，左右會循環），空白鍵**出擊**選中的貓。場上滿了再按出擊，畫面中間偏上會顯示 `CAT LIMIT REACHED!` 約 1.5 秒。
 - 貓**沒有壽命**，出擊後會一直留在場上。場上同時最多 `UnitTable.poolSize()` 隻，滿了就不能再出擊。
 - 城堡血量歸零就勝利；`Battle.timeLimit()` 秒用完就失敗。暫停時計時也會停。
-- P 開暫停選單（Resume Game / Main Menu），ESC 直接回地圖。
+- P 開暫停選單（Resume Game / Main Menu），ESC 直接回地圖。在地圖按 ESC 會顯示結束畫面（`Main.showEnding`）後結束程式。
 - 共 `WorldMap.levelCount()` = 3 關，一開始只開放第 1 關；打贏目前最新的一關就開放下一關，地圖只顯示已開放的關卡。
 
 ## 戰鬥畫面配置
 
-- 第 0 列（最上方）：左上角是 `[P] PAUSE` 按鈕（Hack 沒有滑鼠，這是提示按 P 的外框），正中間是剩餘時間 `TIME M:SS`，右上角是 `Money: 目前/上限`。
-- 城堡在左邊，血量文字與血條在城堡上方。
+- 第 1 列（不貼螢幕上緣）：左上角是 `[P] PAUSE` 按鈕（Hack 沒有滑鼠，這是提示按 P 的外框），正中間是剩餘時間 `TIME M:SS`，右上角是 `Money: 目前/上限`。分隔線在 y = 27。
+- 第 3 列：操作提示 `1-5 or LEFT/RIGHT: choose cat   SPACE: deploy`。
+- 第 6 列：出擊上限提示（`Renderer.drawNotice`）。暫停選單在 y = 51 到 147。
+- 地面是一條路：前緣是 `Renderer.groundY()` = 180，後緣是 `Renderer.roadTop()` = 172。每層貓的腳都落在路上（深度 0 在 y 179，深度 3 在 y 173）。城堡和我方旗子站在路中間 `Renderer.roadMid()` = 176。
+- 城堡在左邊，血量文字與血條在城堡上方，跟著城堡的 x 對齊。我方旗子的旗桿被走過的貓擦掉時，`drawUnits` 每幀會補回被擦掉的路後緣線，並在後兩層和前兩層的貓之間重畫旗桿（後面的貓在旗桿後、前面的在旗桿前）。
 - 貓有深度：深度 0 站在地面線上，每往後一層往上畫 `Renderer.laneStep()` = 2 像素（視角平一點，後面的貓不會看起來像站在前面貓的頭上），同時往右畫 `Renderer.laneShift()` = 4 像素（只影響畫面，不影響攻擊位置），從最後一層畫到最前面。
 - 貓的線條是 2 像素粗；每隻貓先把身體和耳朵塗白再畫線，所以前面的貓會擋住後面的貓。新增貓的圖時也要照這個做（`Sprites.fillWhite`）。
 - 第 18 到 20 列是下方的貓卡片：名稱、價格、冷卻，選中的那張有 `*` 與外框。
 
 ## 通用約定
 
-- **座標**：x 為 0 到 511（左到右），y 為 0 到 255（上到下）。`Unit` 只存 x（左緣），y 由 `Renderer.groundY()` 減掉 sprite 高度算出。貓出生在右緣（x = 512 - 寬度），城堡在左緣（x = 0）。
+- **座標**：x 為 0 到 511（左到右），y 為 0 到 255（上到下）。`Unit` 只存 x（左緣），y 由 `Renderer.groundY()` 減掉 sprite 高度算出。貓出生時置中在旗桿下（x = `Castle.homeX()` - 寬度 / 2），城堡左緣在 x = 32。
 - **貓的編號 type**：0 到 4 預留，目前只用 0 與 1（`UnitTable.numCats()` = 2），編號不會因為數量改變而移動。
 - **深度 depth**：0 到 `poolSize() - 1`，召喚時由 `Battle.pickDepth()` 從沒有貓的深度中隨機挑（`Battle.random()` 是自製亂數），所以不會有兩隻貓完全疊在一起。只影響畫面，不影響攻擊。
 - **Unit 狀態**：`WALK` 0、`ATTACK` 1、`DYING` 2（消失動畫，持續 `UnitTable.dyingFrames()` 幀；目前沒有任何東西會觸發，留給之後的敵人）、`DEAD` 3（回收，欄位可重用）。
 - **時間**：單位是幀，一幀等待 `Battle.frameMs()` 毫秒；時間限制以秒計，每 `Battle.framesPerSecond()` 幀算一秒。
 - **Battle.run 回傳**：1 勝、0 敗（時間到）、-1 中途離開。
-- **按鍵**：1 到 5 選貓、空白鍵出擊或確認、ENTER 確認、P 暫停、方向鍵選單移動、ESC 離開。
+- **按鍵**：1 到 5 或左右鍵選貓、空白鍵出擊或確認、ENTER 確認、P 暫停、方向鍵選單移動、ESC 離開。
 - **物件池**：`Battle` 建立長度 `UnitTable.poolSize()` 的 `Array` 裝 `Unit`。戰鬥中不要 `new` 或 `dispose` Unit，只用 `spawn()` 重用。
 
 ## 每幀流程（Battle.run）
@@ -78,10 +81,11 @@
 
 ### Main
 
-Full game entry point: WorldMap -> Battle -> ResultScreen loop. Winning a level opens the next one on the map.
+Full game entry point: WorldMap -> Battle -> ResultScreen loop. Winning a level opens the next one on the map. Pressing ESC on the map ends the game with a goodbye screen, so the program does not look frozen.
 
 | 種類 | 簽名 | 說明 |
 |---|---|---|
+| function | `void showEnding()` | Goodbye screen shown when the player quits from the map: a framed banner in the middle of the screen. |
 
 ### WorldMap
 
@@ -105,7 +109,7 @@ Win / lose screen shown after a battle. Owner: C (animations come from B's Anim 
 
 ### Battle
 
-One battle: owns the game loop, the unit pool, the castle and the money. Owner: C. Rules: money grows every frame up to maxMoney(); the player selects a cat with the number keys and deploys the selected cat with SPACE (needs enough money and a finished cooldown); the player wins by destroying the enemy castle on the left and loses when the time limit runs out; P opens the pause menu (Resume Game / Main Menu). The clock stops while the game is paused.
+One battle: owns the game loop, the unit pool, the castle and the money. Owner: C. Rules: money grows every frame up to maxMoney(); the player selects a cat with the number keys or LEFT/RIGHT and deploys the selected cat with SPACE (needs enough money and a finished cooldown); the player wins by destroying the enemy castle on the left and loses when the time limit runs out; P opens the pause menu (Resume Game / Main Menu). The clock stops while the game is paused.
 
 | 種類 | 簽名 | 說明 |
 |---|---|---|
@@ -114,7 +118,8 @@ One battle: owns the game loop, the unit pool, the castle and the money. Owner: 
 | function | `int QUIT()` | Result code: player returned to main menu / pressed ESC. |
 | function | `int RUNNING()` | Internal marker meaning the battle is still going. Also what pause() returns for "resume". |
 | function | `int frameMs()` | Milliseconds per frame (passed to Sys.wait). |
-| function | `int moneyPerFrame()` | Money added every frame. |
+| function | `int moneyPerFrame()` | Money added every frame (2 is about 66 per second). |
+| function | `int noticeFrames()` | Frames the "CAT LIMIT REACHED!" notice stays on screen after a deploy fails because the field is full. |
 | function | `int startMoney()` | Money at the start of a battle. |
 | function | `int timeLimit()` | Battle time limit in seconds. Kept very large for now; lower it to make the game harder. |
 | function | `int framesPerSecond()` | Frames counted as one second of the time limit (about 1000 / frameMs()). |
@@ -153,7 +158,7 @@ Keyboard helper with edge detection. Owner: C. Key codes: SPACE 32, ENTER 128, d
 
 ### Unit
 
-One deployed cat. Units live in a fixed pool created by Battle and are re-used with spawn(); never new/dispose them mid-battle. Owner: A. Stats come from UnitTable; B draws a unit from getType(), getState(), getFrame() and getX(). A cat spawns at the right edge, walks left toward the enemy castle on the left, and keeps attacking it until the battle ends. Cats have no lifetime: once deployed they stay on the field. DYING and DEAD are kept for a future cause of death. Each cat also has a depth (0 = front lane, larger = further back), chosen by Battle at spawn; B draws deeper cats higher up.
+One deployed cat. Units live in a fixed pool created by Battle and are re-used with spawn(); never new/dispose them mid-battle. Owner: A. Stats come from UnitTable; B draws a unit from getType(), getState(), getFrame() and getX(). A cat spawns under the home flag on the right, walks left toward the enemy castle on the left, and keeps attacking it until the battle ends. Cats have no lifetime: once deployed they stay on the field. DYING and DEAD are kept for a future cause of death. Each cat also has a depth (0 = front lane, larger = further back), chosen by Battle at spawn; B draws deeper cats higher up.
 
 | 種類 | 簽名 | 說明 |
 |---|---|---|
@@ -162,7 +167,7 @@ One deployed cat. Units live in a fixed pool created by Battle and are re-used w
 | function | `int DYING()` | State: playing the leaving animation (nothing triggers it yet). Lasts UnitTable.dyingFrames() frames. |
 | function | `int DEAD()` | State: finished, the pool slot is free again. |
 | constructor | `Unit new()` | Creates an inactive pool slot. |
-| method | `void spawn(int aType, int aDepth)` | (Re)initialises this slot as a fresh cat of aType at the right edge in lane aDepth (0 = front): state WALK, active. |
+| method | `void spawn(int aType, int aDepth)` | (Re)initialises this slot as a fresh cat of aType centered under the home flag (Castle.homeX()) in lane aDepth (0 = front): state WALK, active. |
 | method | `boolean isActive()` | True while this slot holds a live or leaving unit. |
 | method | `int getType()` | Cat type (0 to numCats() - 1). |
 | method | `int getX()` | Left edge in pixels (0 to 511). B derives y from Renderer.groundY(). |
@@ -194,14 +199,15 @@ Stat tables for the cat types, plus global limits. Owner: A. Call init() once at
 
 ### Castle
 
-The enemy castle on the left edge: the cats' only target. Owner: A. Cats spawn on the right edge, walk left until they reach the castle, and attack it.
+The enemy castle on the left side (a little in from the edge): the cats' only target. Owner: A. Cats spawn under the player's flag on the right (homeX()), walk left until they reach the castle, and attack it.
 
 | 種類 | 簽名 | 說明 |
 |---|---|---|
 | function | `int width()` | Width of the castle in pixels. |
+| function | `int homeX()` | x of the player's home flag pole on the right side (not on the edge). Cats spawn centered under it. |
 | function | `int hpFor(int level)` | Starting HP of the castle for a level (1 and up). |
 | constructor | `Castle new(int aMaxHp)` | Creates a castle with full HP. |
-| method | `int getX()` | Left edge of the castle in pixels (on the left side of the battlefield). |
+| method | `int getX()` | Left edge of the castle in pixels (on the left side of the battlefield, a little in from the edge). |
 | method | `int getHp()` | Current HP. |
 | method | `int getMaxHp()` | Starting HP. |
 | method | `void takeDamage(int dmg)` | Subtracts dmg, never below 0. |
@@ -217,6 +223,8 @@ All battle drawing with fine-grained incremental updates (Battle Cats layout). O
 | function | `void init()` | Allocates per-slot and HUD caches. Call once at program start. |
 | function | `void say(String s)` | Prints s at the cursor, then frees it. Pass ONLY a string constant such as Renderer.say("Hi"): Jack builds a new String every time a constant runs and never frees it, so this stops the leak. |
 | function | `int groundY()` | y pixel of the ground line. Leaves y = 191..255 for the bottom cat deployment bar. |
+| function | `int roadTop()` | y of the road's back edge line. The road is the strip between this line and groundY() (its front edge): the feet of every depth lane land inside it, so every cat stands on the road. |
+| function | `int roadMid()` | y of the middle of the road. The enemy castle and the home flag stand on it. |
 | function | `int laneStep()` | Pixels a unit is drawn higher for each depth lane behind the front one (lane 0 stands on the ground line). Kept small for a flat viewing angle, so cats behind never look like they stand on the heads of cats in front. |
 | function | `int unitY(Unit u)` | Top y of unit u's sprite: on the ground line, raised by laneStep() for each depth lane. |
 | function | `int laneShift()` | Pixels a unit is drawn further right for each depth lane behind the front one (drawing only, not combat). |
@@ -224,18 +232,22 @@ All battle drawing with fine-grained incremental updates (Battle Cats layout). O
 | function | `void drawBackground()` | Clears the screen, resets caches, and draws top bar, ground line, and bottom cat cards. |
 | function | `void printCatName(int index)` | Prints the Battle Cats unit name for slot index (called once during drawBackground). |
 | function | `void drawCastle(Castle c)` | Draws the left-edge enemy castle once and initializes its overhead HP text and bar. |
-| function | `void drawCastleHpText(int hp, int maxHp)` | Updates ONLY the "cur/max" HP numbers above the castle HP bar (row 8, col 3). |
+| function | `void drawCastleHpText(int hp, int maxHp)` | Updates ONLY the "cur/max" HP numbers above the castle HP bar (row 8, right after the "HP:" label). |
 | function | `void drawCastleHpBar(Castle c)` | Updates ONLY the HP bar above the castle roof (y = 102..108) without redrawing the castle. |
 | function | `void drawCooldownSlot(int index, int cd)` | Updates ONLY one cat's cooldown number and visual recharge bar inside its bottom card. |
-| function | `void drawMoney(int money, int maxMoney)` | Updates ONLY the top-right money display "cur/max" (row 0, col 54) when money changed. |
-| function | `void drawTimer(int seconds)` | Updates ONLY the top-center remaining time as "M:SS" (row 0, col 32) when it changed. Negative shows 0:00. |
+| function | `void drawMoney(int money, int maxMoney)` | Updates ONLY the top-right money display "cur/max" (row 1, col 54) when money changed. |
+| function | `void drawTimer(int seconds)` | Updates ONLY the top-center remaining time as "M:SS" (row 1, col 32) when it changed. Negative shows 0:00. |
 | function | `void drawSelection(int selected)` | Updates ONLY the '*' marker and outer highlight border for the selected cat card. |
 | function | `void drawPause(int selected)` | Draws the centered pause modal with two options: Resume Game (0) and Main Menu (1). |
 | function | `void updatePauseCursor(int selected)` | Updates ONLY the '>' selection arrow inside the pause modal (no string literals). |
-| function | `void clearPause()` | Erases the centered pause modal so nothing is left behind when the battle resumes. |
+| function | `void clearPause()` | Erases the centered pause modal so nothing is left behind when the battle resumes. Units under it are redrawn by the next drawUnits; the notice is marked unknown so the next drawNotice redraws it if it is still showing. |
+| function | `void drawNotice(boolean show)` | Shows (show = true) or hides the "CAT LIMIT REACHED!" notice a little above the middle of the screen (row 6, y = 66..76). Called every frame; draws only when the state changes. |
+| function | `int flagTop()` | Top y of the home flag pole. The flag hangs above the tallest cat, so cats only ever cross the pole. |
+| function | `void drawHomeFlag()` | Draws the player's home flag at Castle.homeX(): a pole standing in the middle of the road with a square banner on its right, the same shape as the flag in Anim.playLose. Cats appear under it. |
+| function | `void drawFlagPole()` | Redraws only the 2 px flag pole, standing in the middle of the road (units walking past erase it). |
 | function | `void drawRectOutline(int x1, int y1, int x2, int y2)` | Helper: draws a 1px rectangle outline using the current Screen color. |
 | function | `int computeBarFill(int cur, int max, int barWidth)` | Safely computes filled pixel width [0..barWidth] without 16-bit integer overflow. |
-| function | `void drawUnits(Array units, int n)` | Erases what was drawn for the first n pool slots last frame, then draws every active unit from the back lane to the front lane (depth n - 1 down to 0), so cats in front are drawn over cats behind them. |
+| function | `void drawUnits(Array units, int n)` | Erases what was drawn for the first n pool slots last frame, then draws every active unit from the back lane to the front lane (depth n - 1 down to 0), so cats in front are drawn over cats behind them. Also repairs the road's back edge under erased units and redraws the home flag pole between the back and front lanes. |
 | function | `void drawHud(Castle castle, Array cooldowns)` | Incrementally updates ONLY the castle overhead HP (text + bar) and changed cat cooldown slots. |
 | function | `int numDigits(int value)` | Returns character count of value when printed by Output.printInt. |
 | function | `void printPaddedNum(int row, int col, int value, int width)` | Prints value at (row, col) padded with spaces to width characters (no string literals). |
