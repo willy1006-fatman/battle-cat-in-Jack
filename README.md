@@ -29,7 +29,7 @@
 |---|---|---|
 | 張宇呈 | 貓咪數值、移動與攻擊、城堡血量 | `Unit` `UnitTable` `Castle` |
 | 宋恩澤 | 繪圖、動畫、HUD、地圖與結算畫面 | `Renderer` `Sprites` `Anim` |
-| 詹哲威 | 主迴圈、畫面切換、輸入、冷卻與出擊、整合 | `Main` `Battle` `WorldMap` `ResultScreen` `Input` |
+| 詹哲崴 | 主迴圈、畫面切換、輸入、冷卻與出擊、整合 | `Main` `Battle` `WorldMap` `ResultScreen` `Input` |
 
 ## 規則
 
