@@ -1,6 +1,6 @@
 /**
- * The enemy castle on the right edge: the cats' only target. Owner: A.
- * Cats walk until they reach getX() and then attack it.
+ * The enemy castle on the left edge: the cats' only target. Owner: A.
+ * Cats spawn on the right edge, walk left until they reach the castle, and attack it.
  */
 class Castle {
     field int hp, maxHp;
@@ -26,8 +26,8 @@ class Castle {
         return this;
     }
 
-    /** Left edge of the castle in pixels. Attackers stop here. */
-    method int getX() { return 512 - Castle.width(); }
+    /** Left edge of the castle in pixels (on the left side of the battlefield). */
+    method int getX() { return 0; }
 
     /** Current HP. */
     method int getHp() { return hp; }
