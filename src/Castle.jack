@@ -1,23 +1,23 @@
 /**
- * The enemy castle on the left side (a little in from the edge): the cats' only target. Owner: A.
- * Cats spawn under the player's flag on the right (homeX()), walk left until they reach the castle, and attack it.
+ * 左邊的敵方城堡（離邊緣稍微往內）：貓唯一的攻擊目標。負責：A。
+ * 貓在右邊玩家的旗子下出現（homeX()），往左走到城堡後攻擊它。
  */
 class Castle {
     field int hp, maxHp;
 
-    /** Width of the castle in pixels. */
+    /** 城堡寬度（像素）。 */
     function int width() { return 40; }
 
-    /** x of the player's home flag pole on the right side (not on the edge). Cats spawn centered under it. */
+    /** 右邊我方旗桿的 x（不在邊緣上）。貓置中在它下方出現。 */
     function int homeX() { return 464; }
 
-    /** Starting HP of the castle for a level (1 and up). */
+    /** 某一關（1 以上）的城堡初始血量。 */
     function int hpFor(int level) {
         if (level < 1) { return 500; }
         return 300 + (level * 200);
     }
 
-    /** Creates a castle with full HP. */
+    /** 建立一座滿血的城堡。 */
     constructor Castle new(int aMaxHp) {
         if (aMaxHp < 0) {
             let maxHp = 0;
@@ -29,16 +29,16 @@ class Castle {
         return this;
     }
 
-    /** Left edge of the castle in pixels (on the left side of the battlefield, a little in from the edge). */
+    /** 城堡左邊緣的像素位置（在戰場左側，離邊緣稍微往內）。 */
     method int getX() { return 32; }
 
-    /** Current HP. */
+    /** 目前血量。 */
     method int getHp() { return hp; }
 
-    /** Starting HP. */
+    /** 初始血量。 */
     method int getMaxHp() { return maxHp; }
 
-    /** Subtracts dmg, never below 0. */
+    /** 扣掉 dmg，最低為 0。 */
     method void takeDamage(int dmg) {
         if (dmg < 1) { return; }
         let hp = hp - dmg;
@@ -46,10 +46,10 @@ class Castle {
         return;
     }
 
-    /** True once HP has reached 0. */
+    /** 血量降到 0 之後為 true。 */
     method boolean isDestroyed() { return (hp = 0); }
 
-    /** Frees this object. */
+    /** 釋放這個物件。 */
     method void dispose() {
         do Memory.deAlloc(this);
         return;

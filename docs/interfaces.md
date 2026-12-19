@@ -4,7 +4,7 @@
 
 ## 遊戲規則（簡易版）
 
-- 沒有敵方角色。敵方城堡在畫面**左邊**（x = 32，不貼邊），我方主堡是**右邊**的一支旗子（`Castle.homeX()` = 464，樣式和失敗動畫的旗子相同）。貓從旗子底下出生，往左走，進入射程後就停下來一直攻擊城堡。
+- 沒有敵方角色。敵方城堡在畫面**左邊**（x = 32，不貼邊），我方主堡是**右邊**的一支旗子（`Castle.homeX()` = 464）。貓從旗子底下出生，往左走，進入射程後就停下來一直攻擊城堡。
 - 金錢每幀增加 `Battle.moneyPerFrame()`，上限 `Battle.maxMoney()`，起始 `Battle.startMoney()`。每種貓有價格與冷卻。
 - 數字鍵 1 到 5 或左右方向鍵**選貓**（目前 1、2 有效，左右會循環），空白鍵**出擊**選中的貓。場上滿了再按出擊，畫面中間偏上會顯示 `CAT LIMIT REACHED!` 約 1.5 秒。
 - 貓**沒有壽命**，出擊後會一直留在場上。場上同時最多 `UnitTable.poolSize()` 隻，滿了就不能再出擊。
@@ -65,7 +65,7 @@
 6. **整數是 16 位元**，範圍 -32768 到 32767。`frame * 100` 這類乘法很容易溢位。
 7. **沒有 `<=`、`>=`、`!=`**，用 `~(a < b)` 之類改寫。
 8. **座標超出螢幕會 `Sys.error`。** `drawRectangle` 的 x 要在 0 到 511、y 在 0 到 255。
-9. **螢幕文字只能英文與數字**（`Output` 的內建字型），原始碼註解也請用英文。
+9. **螢幕文字只能英文與數字**（`Output` 的內建字型）。原始碼註解用中文（UTF-8 存檔），只有要印在螢幕上的字串必須是英文。
 10. **一個檔案一個 class**，檔名必須和 class 名稱相同，所有檔案放在同一個資料夾。
 11. **沒有垃圾回收**：`new` 出來的東西要自己 `dispose()`。
 
@@ -81,208 +81,208 @@
 
 ### Main
 
-Full game entry point: WorldMap -> Battle -> ResultScreen loop. Winning a level opens the next one on the map. Pressing ESC on the map ends the game with a goodbye screen, so the program does not look frozen.
+整個遊戲的進入點：WorldMap -> Battle -> ResultScreen 的迴圈。打贏一關會在地圖上開放下一關。 在地圖按 ESC 會顯示結束畫面再結束遊戲，讓程式看起來不像當掉。
 
 | 種類 | 簽名 | 說明 |
 |---|---|---|
-| function | `void showEnding()` | Goodbye screen shown when the player quits from the map: a framed banner in the middle of the screen. |
+| function | `void showEnding()` | 玩家在地圖離開時顯示的結束畫面：畫面中央一個有框的橫幅。 |
 
 ### WorldMap
 
-Level map screen. Logic: C. Drawing: B (Renderer.drawWorldMap, which clears the screen itself). All levelCount() stages are always shown. Only level 1 is open at first, and winning the newest open level opens the next one. The cursor cannot move onto a locked stage: trying shows "NOT UNLOCKED YET!" for a moment.
+關卡地圖畫面。邏輯：C。繪圖：B（Renderer.drawWorldMap，會自己清除畫面）。 levelCount() 個關卡一律都會顯示。一開始只開放第 1 關，打贏最新開放的那一關才開放下一關。 游標不能移到未開放的關卡：嘗試移過去會短暫顯示 "NOT UNLOCKED YET!"。
 
 | 種類 | 簽名 | 說明 |
 |---|---|---|
-| function | `void init()` | Opens only level 1. Call once at program start. |
-| function | `int levelCount()` | Total number of levels in the game, all shown on the map. The castle gets stronger every level (Castle.hpFor). |
-| function | `int unlockedCount()` | Number of open levels (1 to levelCount()): the player may choose level 1 to unlockedCount(). |
-| function | `int noticeLoops()` | Map loops the "NOT UNLOCKED YET!" notice stays on screen (one loop is about 30 ms). |
-| function | `void markCleared(int level)` | Call after a won battle. Winning the newest open level opens the next one (up to levelCount()). |
-| function | `int run()` | Shows the map with every stage, starting on the newest open one. LEFT and RIGHT change the selected stage among the open ones (RIGHT onto a locked stage shows the notice instead), SPACE starts it, ESC quits. Returns the chosen level (1 and up), or -1 if the player quits. |
+| function | `void init()` | 只開放第 1 關。程式開始時呼叫一次。 |
+| function | `int levelCount()` | 遊戲的關卡總數，全部都顯示在地圖上。城堡每一關都會變強（Castle.hpFor）。 |
+| function | `int unlockedCount()` | 已開放的關卡數（1 到 levelCount()）：玩家可以選第 1 關到第 unlockedCount() 關。 |
+| function | `int noticeLoops()` | "NOT UNLOCKED YET!" 提示在畫面上停留的地圖迴圈次數（一次迴圈約 30 ms）。 |
+| function | `void markCleared(int level)` | 打贏一場戰鬥後呼叫。打贏最新開放的關卡會開放下一關（最多到 levelCount()）。 |
+| function | `int run()` | 顯示有全部關卡的地圖，游標從最新開放的關卡開始。LEFT 與 RIGHT 在已開放的關卡間切換 （往未開放的關卡按 RIGHT 會改成顯示提示），SPACE 開始該關，ESC 離開。 回傳選到的關卡（1 以上），玩家離開時回傳 -1。 |
 
 ### ResultScreen
 
-Win / lose screen shown after a battle. Owner: C (animations come from B's Anim class).
+戰鬥結束後的勝利／失敗畫面。負責：C（畫面中央的文字由 B 的 Anim class 印出）。
 
 | 種類 | 簽名 | 說明 |
 |---|---|---|
-| function | `void run(int result)` | Plays the win (result = 1) or lose (result = 0) animation, then waits for SPACE. Returns when the player confirms. |
+| function | `void run(int result)` | 顯示勝利（result = 1）或失敗（result = 0）畫面，然後等待 SPACE。玩家確認後返回。 |
 
 ### Battle
 
-One battle: owns the game loop, the unit pool, the castle and the money. Owner: C. Rules: money grows every frame up to maxMoney(); the player selects a cat with the number keys or LEFT/RIGHT and deploys the selected cat with SPACE (needs enough money and a finished cooldown); the player wins by destroying the enemy castle on the left and loses when the time limit runs out; P opens the pause menu (Resume Game / Main Menu). The clock stops while the game is paused.
+一場戰鬥：擁有遊戲主迴圈、單位池、城堡與金錢。負責：C。 規則：金錢每幀增加，最多到 maxMoney()；玩家用數字鍵或 LEFT/RIGHT 選貓，按 SPACE 出擊選中的貓 （錢要夠、冷卻要結束）；打倒左邊的敵方城堡就勝利，時間用完就失敗；P 開啟暫停選單 （Resume Game / Main Menu）。暫停時計時停止。
 
 | 種類 | 簽名 | 說明 |
 |---|---|---|
-| function | `int WIN()` | Result code: player won. |
-| function | `int LOSE()` | Result code: player lost. |
-| function | `int QUIT()` | Result code: player returned to main menu / pressed ESC. |
-| function | `int RUNNING()` | Internal marker meaning the battle is still going. Also what pause() returns for "resume". |
-| function | `int frameMs()` | Milliseconds per frame (passed to Sys.wait). |
-| function | `int moneyPerFrame()` | Money added every frame (2 is about 66 per second). |
-| function | `int noticeFrames()` | Frames the "CAT LIMIT REACHED!" notice stays on screen after a deploy fails because the field is full. |
-| function | `int startMoney()` | Money at the start of a battle. |
-| function | `int timeLimit()` | Battle time limit in seconds. Kept very large for now; lower it to make the game harder. |
-| function | `int framesPerSecond()` | Frames counted as one second of the time limit (about 1000 / frameMs()). |
-| function | `int maxMoney()` | Money never goes above this (keeps the HUD at 4 digits and the 16-bit integer safe). |
-| function | `int run(int level)` | Runs one whole battle for the given level (1 and up). Returns WIN() = 1, LOSE() = 0 (time is up) or QUIT() = -1. |
-| function | `Array makePool(int n)` | Creates the unit pool: an array of n inactive Units. |
-| function | `Array makeCooldowns()` | Creates the cooldown array: one counter per cat type in use, all 0 (ready to deploy). |
-| function | `void disposePool(Array units, int n)` | Disposes the first n units of the pool and then the pool array itself. |
-| function | `int pause()` | Pauses the battle and displays a centered two-option menu: 0 = Resume Game (returns RUNNING()) 1 = Main Menu   (returns QUIT()) UP/DOWN (or LEFT/RIGHT) switches option, SPACE/ENTER confirms, P resumes, ESC quits to menu. |
-| function | `int trySpawnCat(Array units, int n, Array cooldowns, int money, int catType)` | Tries to deploy a cat of type catType (0 to numCats() - 1). Fails when the type is on cooldown, money is below its price, or no pool slot is free. On success the unit is spawned in a random free depth lane (see pickDepth), the cooldown starts and the price is returned (0 or more); the caller subtracts it from its money. On failure returns -1 and changes nothing. |
-| function | `Unit freeUnit(Array units, int n)` | Returns the first inactive unit in the pool, or null if the pool is full. |
-| function | `void tickCooldowns(Array cooldowns)` | Counts every cat deploy cooldown down by one frame (stops at 0). |
-| function | `int random(int n)` | Returns a pseudo-random number from 0 to n - 1 (n from 1 to 1009). Jack has no random numbers, so this is a small linear congruential generator that never overflows 16 bits: seed = (seed * 31 + 7) mod 1009. |
-| function | `int mod(int a, int b)` | a mod b for a at least 0 and b at least 1. |
-| function | `int pickDepth(Array units, int n)` | Chooses a depth lane (0 to n - 1) for a new cat: a random lane that no active unit is using, so cats never stand exactly on top of each other. There are as many lanes as pool slots, so a free slot always has a free lane. |
-| function | `boolean laneTaken(Array units, int n, int lane)` | True if an active unit among the first n of the pool stands in the given depth lane. |
+| function | `int WIN()` | 結果代碼：玩家勝利。 |
+| function | `int LOSE()` | 結果代碼：玩家失敗。 |
+| function | `int QUIT()` | 結果代碼：玩家回到主選單或按了 ESC。 |
+| function | `int RUNNING()` | 內部標記，表示戰鬥還在進行。pause() 選「繼續」時也回傳這個值。 |
+| function | `int frameMs()` | 每幀的毫秒數（傳給 Sys.wait）。 |
+| function | `int moneyPerFrame()` | 每幀增加的金錢（2 大約是每秒 66）。 |
+| function | `int noticeFrames()` | 場上已滿導致出擊失敗後，"CAT LIMIT REACHED!" 提示在畫面上停留的幀數。 |
+| function | `int startMoney()` | 戰鬥開始時的金錢。 |
+| function | `int timeLimit()` | 戰鬥時間限制（秒）。目前設得很大；調低可以讓遊戲變難。 |
+| function | `int framesPerSecond()` | 算作時間限制一秒的幀數（約 1000 / frameMs()）。 |
+| function | `int maxMoney()` | 金錢不會超過這個值（讓 HUD 保持 4 位數，也避免 16 位元整數溢位）。 |
+| function | `int run(int level)` | 執行指定關卡（1 以上）的一整場戰鬥。回傳 WIN() = 1、LOSE() = 0（時間到）或 QUIT() = -1。 |
+| function | `Array makePool(int n)` | 建立單位池：一個含 n 個不在場上的 Unit 的陣列。 |
+| function | `Array makeCooldowns()` | 建立冷卻陣列：每種使用中的貓一個計數器，全部為 0（可以出擊）。 |
+| function | `void disposePool(Array units, int n)` | 釋放單位池的前 n 個單位，再釋放單位池陣列本身。 |
+| function | `int pause()` | 暫停戰鬥並在畫面中央顯示兩個選項的選單： 0 = Resume Game（回傳 RUNNING()） 1 = Main Menu  （回傳 QUIT()） UP/DOWN（或 LEFT/RIGHT）切換選項，SPACE/ENTER 確認，P 繼續遊戲，ESC 回到選單。 |
+| function | `int trySpawnCat(Array units, int n, Array cooldowns, int money, int catType)` | 嘗試出擊一隻 catType 種類的貓（0 到 numCats() - 1）。這種貓還在冷卻、錢不夠付價格， 或單位池沒有空位時就失敗。成功時，這隻貓會出現在隨機一個空的深度層（見 pickDepth）， 冷卻開始計算並回傳價格（0 以上）；由呼叫者從金錢扣掉。 失敗時回傳 -1，什麼都不改變。 |
+| function | `Unit freeUnit(Array units, int n)` | 回傳單位池裡第一個不在場上的單位；單位池滿了就回傳 null。 |
+| function | `void tickCooldowns(Array cooldowns)` | 把每種貓的出擊冷卻減少一幀（到 0 為止）。 |
+| function | `int random(int n)` | 回傳 0 到 n - 1 的偽隨機數（n 為 1 到 1009）。Jack 沒有亂數，所以這是一個小型的 線性同餘產生器，計算過程不會超出 16 位元：seed = (seed * 31 + 7) mod 1009。 |
+| function | `int mod(int a, int b)` | a mod b，a 至少為 0、b 至少為 1。 |
+| function | `int pickDepth(Array units, int n)` | 幫新出擊的貓選一個深度層（0 到 n - 1）：隨機選一個沒有在場單位使用的層，讓貓永遠不會 完全疊在一起。深度層數和單位池格數一樣多，所以有空格就一定有空的層。 |
+| function | `boolean laneTaken(Array units, int n, int lane)` | 單位池前 n 個之中，有在場單位站在指定的深度層時為 true。 |
 
 ### Input
 
-Keyboard helper with edge detection. Owner: C. Key codes: SPACE 32, ENTER 128, digits 1..5 are 49..53, P 80 or p 112, left 130, up 131, right 132, down 133, ESC 140.
+鍵盤輔助工具，偵測「按下瞬間」。負責：C。 按鍵碼：SPACE 32、ENTER 128、數字 1..5 是 49..53、P 80 或 p 112、 左 130、上 131、右 132、下 133、ESC 140。
 
 | 種類 | 簽名 | 說明 |
 |---|---|---|
-| function | `void init()` | Resets edge detection. Call once at program start. |
-| function | `int poll()` | Call once per frame. Returns a key code only on the frame the key goes down; a held key returns 0 afterwards. |
-| function | `int spawnIndex(int key)` | Returns 0 to 4 for keys 1 to 5 (cat type to spawn), otherwise -1. Battle ignores types at or above UnitTable.numCats(). |
-| function | `boolean isDeploy(int key)` | True for SPACE while fighting: deploy the selected cat. |
-| function | `boolean isPause(int key)` | True for P or p: pause or resume. |
-| function | `boolean isLeft(int key)` | True for the left arrow. |
-| function | `boolean isUp(int key)` | True for the up arrow (pause menu navigation). |
-| function | `boolean isRight(int key)` | True for the right arrow. |
-| function | `boolean isDown(int key)` | True for the down arrow (pause menu navigation). |
-| function | `boolean isConfirm(int key)` | True for SPACE (confirm). |
-| function | `boolean isEnter(int key)` | True for ENTER (alternative confirm in menus). |
-| function | `boolean isEsc(int key)` | True for ESC (quit). |
+| function | `void init()` | 重設按下瞬間的偵測。程式開始時呼叫一次。 |
+| function | `int poll()` | 每幀呼叫一次。只在按鍵剛按下的那一幀回傳按鍵碼；按住不放之後回傳 0。 |
+| function | `int spawnIndex(int key)` | 按鍵 1 到 5 回傳 0 到 4（要出擊的貓種類），其他按鍵回傳 -1。種類大於等於 UnitTable.numCats() 時 Battle 會忽略。 |
+| function | `boolean isDeploy(int key)` | 戰鬥中按 SPACE 時為 true：出擊選中的貓。 |
+| function | `boolean isPause(int key)` | 按 P 或 p 時為 true：暫停或繼續。 |
+| function | `boolean isLeft(int key)` | 按左方向鍵時為 true。 |
+| function | `boolean isUp(int key)` | 按上方向鍵時為 true（暫停選單移動用）。 |
+| function | `boolean isRight(int key)` | 按右方向鍵時為 true。 |
+| function | `boolean isDown(int key)` | 按下方向鍵時為 true（暫停選單移動用）。 |
+| function | `boolean isConfirm(int key)` | 按 SPACE 時為 true（確認）。 |
+| function | `boolean isEnter(int key)` | 按 ENTER 時為 true（選單中的另一種確認）。 |
+| function | `boolean isEsc(int key)` | 按 ESC 時為 true（離開）。 |
 
 ### Unit
 
-One deployed cat. Units live in a fixed pool created by Battle and are re-used with spawn(); never new/dispose them mid-battle. Owner: A. Stats come from UnitTable; B draws a unit from getType(), getState(), getFrame() and getX(). A cat spawns under the home flag on the right, walks left toward the enemy castle on the left, and keeps attacking it until the battle ends. Cats have no lifetime: once deployed they stay on the field. DYING and DEAD are kept for a future cause of death. Each cat also has a depth (0 = front lane, larger = further back), chosen by Battle at spawn; B draws deeper cats higher up.
+一隻出擊的貓。Unit 放在 Battle 建立的固定單位池裡，用 spawn() 重複使用；戰鬥中不要 new 或 dispose。 負責：A。數值來自 UnitTable；B 依 getType()、getState()、getFrame() 與 getX() 畫出單位。 貓在右邊我方旗子下出現，往左走向左邊的敵方城堡，並持續攻擊直到戰鬥結束。 貓沒有壽命：出擊後就一直留在場上。DYING 與 DEAD 保留給之後可能加入的死亡原因。 每隻貓還有一個深度（0 = 最前面一層，越大越後面），由 Battle 在出擊時決定；B 把越深的貓畫得越高。
 
 | 種類 | 簽名 | 說明 |
 |---|---|---|
-| function | `int WALK()` | State: walking toward the castle. |
-| function | `int ATTACK()` | State: attacking the castle (windup, hit or cooldown). |
-| function | `int DYING()` | State: playing the leaving animation (nothing triggers it yet). Lasts UnitTable.dyingFrames() frames. |
-| function | `int DEAD()` | State: finished, the pool slot is free again. |
-| constructor | `Unit new()` | Creates an inactive pool slot. |
-| method | `void spawn(int aType, int aDepth)` | (Re)initialises this slot as a fresh cat of aType centered under the home flag (Castle.homeX()) in lane aDepth (0 = front): state WALK, active. |
-| method | `boolean isActive()` | True while this slot holds a live or leaving unit. |
-| method | `int getType()` | Cat type (0 to numCats() - 1). |
-| method | `int getX()` | Left edge in pixels (0 to 511). B derives y from Renderer.groundY(). |
-| method | `int getDepth()` | Depth lane given at spawn: 0 is the front, larger is further back. Only affects drawing. |
-| method | `int getState()` | One of WALK, ATTACK, DYING, DEAD. |
-| method | `int getFrame()` | Frames spent in the current state, for animation frame selection (B). |
-| method | `void update(Castle castle)` | Advances this unit by one frame. castle is the target on the left edge. Walks left until within UnitTable.range(type) of the castle's right edge, then attacks every UnitTable.attackInterval(type) frames with castle.takeDamage(UnitTable.attack(type)). |
-| method | `void dispose()` | Frees this object. |
+| function | `int WALK()` | 狀態：走向城堡。 |
+| function | `int ATTACK()` | 狀態：攻擊城堡（準備、命中或冷卻）。 |
+| function | `int DYING()` | 狀態：播放離場動畫（目前沒有任何事會觸發）。持續 UnitTable.dyingFrames() 幀。 |
+| function | `int DEAD()` | 狀態：結束，這個池格又空出來了。 |
+| constructor | `Unit new()` | 建立一個不在場上的池格。 |
+| method | `void spawn(int aType, int aDepth)` | 把這個池格（重新）設定成一隻新的 aType 種類的貓，置中在我方旗子（Castle.homeX()）下方、深度層 aDepth（0 = 最前面）：狀態 WALK，在場上。 |
+| method | `boolean isActive()` | 這個池格裡有在場或正在離場的單位時為 true。 |
+| method | `int getType()` | 貓的種類（0 到 numCats() - 1）。 |
+| method | `int getX()` | 左邊緣的像素位置（0 到 511）。y 由 B 從 Renderer.groundY() 推算。 |
+| method | `int getDepth()` | 出擊時給定的深度層：0 是最前面，越大越後面。只影響繪圖。 |
+| method | `int getState()` | WALK、ATTACK、DYING、DEAD 其中之一。 |
+| method | `int getFrame()` | 在目前狀態經過的幀數，給 B 選擇動畫幀用。 |
+| method | `void update(Castle castle)` | 讓這個單位前進一幀。castle 是左邊的攻擊目標。 往左走到距離城堡右邊緣 UnitTable.range(type) 以內，然後每隔 UnitTable.attackInterval(type) 幀用 castle.takeDamage(UnitTable.attack(type)) 攻擊一次。 |
+| method | `void dispose()` | 釋放這個物件。 |
 
 ### UnitTable
 
-Stat tables for the cat types, plus global limits. Owner: A. Call init() once at start. Values match docs/balance.md. Cat ids are 0 to maxCatTypes() - 1. Only the first numCats() are in use now; the rest are reserved rows. To add a cat: fill its row in init(), then raise numCats() by one. Ids never shift. Time is counted in frames, distance in pixels, prices in money units.
+各種貓的數值表，以及全域上限。負責：A。 開始時呼叫一次 init()。數值與 docs/balance.md 一致。 貓的編號是 0 到 maxCatTypes() - 1。目前只使用前 numCats() 種；其餘是保留的列。 要新增一種貓：在 init() 填好它的那一列，再把 numCats() 加一。編號不會移動。 時間以幀計算，距離以像素計算，價格以金錢單位計算。
 
 | 種類 | 簽名 | 說明 |
 |---|---|---|
-| function | `void init()` | Fills the tables. Must run before any other UnitTable function that reads stats. |
-| function | `void set(int type, int cost, int cooldown, int speed, int attack, int range, int interval, int width)` | Writes one table row. Used by init() only. |
-| function | `int numCats()` | Cat types currently in use: types 0 to numCats() - 1. Raise it (up to maxCatTypes()) when a row is added. |
-| function | `int maxCatTypes()` | Reserved capacity for cat types (rows in every table, number keys 1 to 5). |
-| function | `int poolSize()` | Size of the shared unit pool: most cats that can be on screen at once. |
-| function | `int dyingFrames()` | Frames the disappearing animation lasts (a Unit stays DYING that long). |
-| function | `int cost(int type)` | Price to deploy this cat, in money units. |
-| function | `int cooldown(int type)` | Frames before the same cat type can be deployed again. |
-| function | `int speed(int type)` | Pixels moved per frame. |
-| function | `int attack(int type)` | Damage dealt to the castle per hit. |
-| function | `int range(int type)` | Attack reach in pixels, measured from the unit's front edge to the castle. |
-| function | `int attackInterval(int type)` | Frames between two hits. |
-| function | `int width(int type)` | Sprite and hit-box width in pixels. |
+| function | `void init()` | 填好數值表。必須在其他讀取數值的 UnitTable 函式之前執行。 |
+| function | `void set(int type, int cost, int cooldown, int speed, int attack, int range, int interval, int width)` | 寫入數值表的一列。只給 init() 使用。 |
+| function | `int numCats()` | 目前使用中的貓種類：種類 0 到 numCats() - 1。新增一列時把它加大（最多到 maxCatTypes()）。 |
+| function | `int maxCatTypes()` | 保留的貓種類容量（每個數值表的列數，對應數字鍵 1 到 5）。 |
+| function | `int poolSize()` | 共用單位池的大小：畫面上同時最多幾隻貓。 |
+| function | `int dyingFrames()` | 消失動畫持續的幀數（Unit 會維持 DYING 這麼久）。 |
+| function | `int cost(int type)` | 出擊這種貓的價格（金錢單位）。 |
+| function | `int cooldown(int type)` | 同一種貓再次出擊前要等的幀數。 |
+| function | `int speed(int type)` | 每幀移動的像素數。 |
+| function | `int attack(int type)` | 每次命中對城堡造成的傷害。 |
+| function | `int range(int type)` | 攻擊距離（像素），從單位的前緣量到城堡。 |
+| function | `int attackInterval(int type)` | 兩次命中之間的幀數。 |
+| function | `int width(int type)` | 圖案與判定框的寬度（像素）。 |
 
 ### Castle
 
-The enemy castle on the left side (a little in from the edge): the cats' only target. Owner: A. Cats spawn under the player's flag on the right (homeX()), walk left until they reach the castle, and attack it.
+左邊的敵方城堡（離邊緣稍微往內）：貓唯一的攻擊目標。負責：A。 貓在右邊玩家的旗子下出現（homeX()），往左走到城堡後攻擊它。
 
 | 種類 | 簽名 | 說明 |
 |---|---|---|
-| function | `int width()` | Width of the castle in pixels. |
-| function | `int homeX()` | x of the player's home flag pole on the right side (not on the edge). Cats spawn centered under it. |
-| function | `int hpFor(int level)` | Starting HP of the castle for a level (1 and up). |
-| constructor | `Castle new(int aMaxHp)` | Creates a castle with full HP. |
-| method | `int getX()` | Left edge of the castle in pixels (on the left side of the battlefield, a little in from the edge). |
-| method | `int getHp()` | Current HP. |
-| method | `int getMaxHp()` | Starting HP. |
-| method | `void takeDamage(int dmg)` | Subtracts dmg, never below 0. |
-| method | `boolean isDestroyed()` | True once HP has reached 0. |
-| method | `void dispose()` | Frees this object. |
+| function | `int width()` | 城堡寬度（像素）。 |
+| function | `int homeX()` | 右邊我方旗桿的 x（不在邊緣上）。貓置中在它下方出現。 |
+| function | `int hpFor(int level)` | 某一關（1 以上）的城堡初始血量。 |
+| constructor | `Castle new(int aMaxHp)` | 建立一座滿血的城堡。 |
+| method | `int getX()` | 城堡左邊緣的像素位置（在戰場左側，離邊緣稍微往內）。 |
+| method | `int getHp()` | 目前血量。 |
+| method | `int getMaxHp()` | 初始血量。 |
+| method | `void takeDamage(int dmg)` | 扣掉 dmg，最低為 0。 |
+| method | `boolean isDestroyed()` | 血量降到 0 之後為 true。 |
+| method | `void dispose()` | 釋放這個物件。 |
 
 ### Renderer
 
-All battle drawing with fine-grained incremental updates (Battle Cats layout). Owner: B. Rule: Battle calls drawUnits, drawHud, drawMoney, drawSelection and drawTimer EVERY frame, so they redraw only what changed. Rule: never put a string constant inside code that runs every frame (see docs/interfaces.md, Jack pitfalls). Rule: print fixed text with Renderer.say("..."), which frees the string afterwards, so nothing leaks.
+所有戰鬥畫面的繪圖，以細部的增量方式更新（上方列、戰場、下方貓咪卡片的版面）。負責：B。 規則：Battle 每一幀都會呼叫 drawUnits、drawHud、drawMoney、drawSelection 與 drawTimer，所以它們只重畫有變動的部分。 規則：不要在每幀都會執行的程式碼裡放字串常數（見 docs/interfaces.md 的 Jack 陷阱）。 規則：固定文字用 Renderer.say("...") 印出，它印完會釋放字串，所以不會洩漏記憶體。
 
 | 種類 | 簽名 | 說明 |
 |---|---|---|
-| function | `void init()` | Allocates per-slot and HUD caches. Call once at program start. |
-| function | `void say(String s)` | Prints s at the cursor, then frees it. Pass ONLY a string constant such as Renderer.say("Hi"): Jack builds a new String every time a constant runs and never frees it, so this stops the leak. |
-| function | `int groundY()` | y pixel of the ground line. Leaves y = 191..255 for the bottom cat deployment bar. |
-| function | `int roadTop()` | y of the road's back edge line. The road is the strip between this line and groundY() (its front edge): the feet of every depth lane land inside it, so every cat stands on the road. |
-| function | `int roadMid()` | y of the middle of the road. The enemy castle and the home flag stand on it. |
-| function | `int laneStep()` | Pixels a unit is drawn higher for each depth lane behind the front one (lane 0 stands on the ground line). Kept small for a flat viewing angle, so cats behind never look like they stand on the heads of cats in front. |
-| function | `int unitY(Unit u)` | Top y of unit u's sprite: on the ground line, raised by laneStep() for each depth lane. |
-| function | `int laneShift()` | Pixels a unit is drawn further right for each depth lane behind the front one (drawing only, not combat). |
-| function | `int unitX(Unit u)` | Left x of unit u's sprite: its real x moved right by laneShift() for each depth lane, so two cats standing at the same spot are both visible. Clamped so the sprite never leaves the screen. |
-| function | `void drawBackground()` | Clears the screen, resets caches, and draws top bar, ground line, and bottom cat cards. |
-| function | `void printCatName(int index)` | Prints the Battle Cats unit name for slot index (called once during drawBackground). |
-| function | `void drawCastle(Castle c)` | Draws the left-edge enemy castle once and initializes its overhead HP text and bar. |
-| function | `void drawCastleHpText(int hp, int maxHp)` | Updates ONLY the "cur/max" HP numbers above the castle HP bar (row 8, right after the "HP:" label). |
-| function | `void drawCastleHpBar(Castle c)` | Updates ONLY the HP bar above the castle roof (y = 102..108) without redrawing the castle. |
-| function | `void drawCooldownSlot(int index, int cd)` | Updates ONLY one cat's cooldown number and visual recharge bar inside its bottom card. |
-| function | `void drawMoney(int money, int maxMoney)` | Updates ONLY the top-right money display "cur/max" (row 1, col 54) when money changed. |
-| function | `void drawTimer(int seconds)` | Updates ONLY the top-center remaining time as "M:SS" (row 1, col 32) when it changed. Negative shows 0:00. |
-| function | `void drawSelection(int selected)` | Updates ONLY the '*' marker and outer highlight border for the selected cat card. |
-| function | `void drawPause(int selected)` | Draws the centered pause modal with two options: Resume Game (0) and Main Menu (1). |
-| function | `void updatePauseCursor(int selected)` | Updates ONLY the '>' selection arrow inside the pause modal (no string literals). |
-| function | `void clearPause()` | Erases the centered pause modal so nothing is left behind when the battle resumes. Units under it are redrawn by the next drawUnits; the notice is marked unknown so the next drawNotice redraws it if it is still showing. |
-| function | `void drawNotice(boolean show)` | Shows (show = true) or hides the "CAT LIMIT REACHED!" notice a little above the middle of the screen (row 6, y = 66..76). Called every frame; draws only when the state changes. |
-| function | `void drawLockedNotice(boolean show)` | Shows (show = true) or hides the "NOT UNLOCKED YET!" notice on the world map (row 7, y = 77..87, between the title and the stages). Called every map loop; draws only when the state changes. drawWorldMap resets it. |
-| function | `int flagTop()` | Top y of the home flag pole. The flag hangs above the tallest cat, so cats only ever cross the pole. |
-| function | `void drawHomeFlag()` | Draws the player's home flag at Castle.homeX(): a pole standing in the middle of the road with a square banner on its right, the same shape as the flag in Anim.playLose. Cats appear under it. |
-| function | `void drawFlagPole()` | Redraws only the 2 px flag pole, standing in the middle of the road (units walking past erase it). |
-| function | `void drawRectOutline(int x1, int y1, int x2, int y2)` | Helper: draws a 1px rectangle outline using the current Screen color. |
-| function | `int computeBarFill(int cur, int max, int barWidth)` | Safely computes filled pixel width [0..barWidth] without 16-bit integer overflow. |
-| function | `void drawUnits(Array units, int n)` | Erases what was drawn for the first n pool slots last frame, then draws every active unit from the back lane to the front lane (depth n - 1 down to 0), so cats in front are drawn over cats behind them. Also repairs the road's back edge under erased units and redraws the home flag pole between the back and front lanes. |
-| function | `void drawHud(Castle castle, Array cooldowns)` | Incrementally updates ONLY the castle overhead HP (text + bar) and changed cat cooldown slots. |
-| function | `int numDigits(int value)` | Returns character count of value when printed by Output.printInt. |
-| function | `void printPaddedNum(int row, int col, int value, int width)` | Prints value at (row, col) padded with spaces to width characters (no string literals). |
-| function | `void printRatio(int row, int col, int cur, int max, int totalWidth)` | Prints "cur/max" at (row, col), padded with spaces to totalWidth characters (no string literals). |
-| function | `void drawWorldMap(int levelCount, int selected)` | Draws the level map: levelCount level markers with the one at index selected (1 and up) highlighted. |
+| function | `void init()` | 配置每個池格與 HUD 的快取。程式開始時呼叫一次。 |
+| function | `void say(String s)` | 在游標位置印出 s，然後釋放它。只能傳字串常數，例如 Renderer.say("Hi")： Jack 每次執行到字串常數都會建立新的 String 而且永遠不釋放，這個函式就是用來防止洩漏。 |
+| function | `int groundY()` | 地面線的 y 像素。y = 191..255 留給下方的貓咪出擊列。 |
+| function | `int roadTop()` | 路面後緣線的 y。路面是這條線與 groundY()（路面前緣）之間的帶狀區域：每個深度層的貓 腳都落在裡面，所以每隻貓都站在路上。 |
+| function | `int roadMid()` | 路面中間的 y。敵方城堡與我方旗子立在這裡。 |
+| function | `int laneStep()` | 單位每往後一個深度層就往上畫的像素數（第 0 層站在地面線上）。保持很小以呈現平視的角度，讓後面的貓看起來不會像站在前面的貓頭上。 |
+| function | `int unitY(Unit u)` | 單位 u 圖案的上緣 y：站在地面線上，每個深度層再往上提高 laneStep()。 |
+| function | `int laneShift()` | 單位每往後一個深度層就往右畫的像素數（只影響繪圖，不影響戰鬥）。 |
+| function | `int unitX(Unit u)` | 單位 u 圖案的左緣 x：實際的 x 每個深度層再往右移 laneShift()，讓站在同一個位置的兩隻貓 都看得到。會限制在範圍內，圖案不會超出螢幕。 |
+| function | `void drawBackground()` | 清除畫面、重設快取，並畫出上方列、地面線與下方的貓咪卡片。 |
+| function | `void printCatName(int index)` | 印出第 index 格的貓咪名稱（在 drawBackground 時呼叫一次）。 |
+| function | `void drawCastle(Castle c)` | 畫一次左邊的敵方城堡，並初始化城堡上方的血量文字與血條。 |
+| function | `void drawCastleHpText(int hp, int maxHp)` | 只更新城堡血條上方的 "cur/max" 血量數字（第 8 列，緊接在 "HP:" 標籤後面）。 |
+| function | `void drawCastleHpBar(Castle c)` | 只更新城堡屋頂上方的血條（y = 102..108），不重畫城堡。 |
+| function | `void drawCooldownSlot(int index, int cd)` | 只更新一隻貓下方卡片裡的冷卻數字與充能條。 |
+| function | `void drawMoney(int money, int maxMoney)` | 金錢改變時，只更新右上角的金錢顯示 "cur/max"（第 1 列，第 54 欄）。 |
+| function | `void drawTimer(int seconds)` | 剩餘時間改變時，只更新上方中央的 "M:SS"（第 1 列，第 32 欄）。負數顯示 0:00。 |
+| function | `void drawSelection(int selected)` | 只更新選中貓咪卡片的 '*' 標記與外框強調。 |
+| function | `void drawPause(int selected)` | 在畫面中央畫出暫停視窗，有兩個選項：Resume Game（0）與 Main Menu（1）。 |
+| function | `void updatePauseCursor(int selected)` | 只更新暫停視窗裡的 '>' 選擇箭頭（不使用字串常數）。 |
+| function | `void clearPause()` | 擦掉畫面中央的暫停視窗，讓戰鬥繼續時不留殘影。被蓋住的單位由下一次 drawUnits 重畫； 提示被標成未知狀態，若仍在顯示，下一次 drawNotice 會重畫它。 |
+| function | `void drawNotice(boolean show)` | 顯示（show = true）或隱藏畫面中間稍上方的 "CAT LIMIT REACHED!" 提示 （第 6 列，y = 66..76）。每幀呼叫；只在狀態改變時才畫。 |
+| function | `void drawLockedNotice(boolean show)` | 顯示（show = true）或隱藏地圖上的 "NOT UNLOCKED YET!" 提示（第 7 列，y = 77..87， 在標題與關卡之間）。每次地圖迴圈都呼叫；只在狀態改變時才畫。drawWorldMap 會重設它。 |
+| function | `int flagTop()` | 我方旗桿的上緣 y。旗子掛在最高的貓上方，所以貓只會穿過旗桿。 |
+| function | `void drawHomeFlag()` | 在 Castle.homeX() 畫出我方旗子：一根立在路面中間的旗桿，右邊掛著方形旗幟。 貓從它下方出現。 |
+| function | `void drawFlagPole()` | 只重畫立在路面中間、2 像素寬的旗桿（走過的單位會把它擦掉）。 |
+| function | `void drawRectOutline(int x1, int y1, int x2, int y2)` | 輔助函式：用目前的 Screen 顏色畫 1 像素的矩形外框。 |
+| function | `int computeBarFill(int cur, int max, int barWidth)` | 安全地計算填滿的像素寬度 [0..barWidth]，不會發生 16 位元整數溢位。 |
+| function | `void drawUnits(Array units, int n)` | 擦掉上一幀為前 n 個池格畫的東西，再從最後面一層畫到最前面一層 （深度 n - 1 到 0）畫出每個在場單位，讓前面的貓蓋住後面的貓。 同時修補被擦掉的單位下方的路面後緣，並在前後層之間重畫我方旗桿。 |
+| function | `void drawHud(Castle castle, Array cooldowns)` | 以增量方式只更新城堡上方的血量（文字與血條）以及有變動的貓咪冷卻格。 |
+| function | `int numDigits(int value)` | 回傳 value 用 Output.printInt 印出時的字元數。 |
+| function | `void printPaddedNum(int row, int col, int value, int width)` | 在 (row, col) 印出 value，用空白補到 width 個字元（不使用字串常數）。 |
+| function | `void printRatio(int row, int col, int cur, int max, int totalWidth)` | 在 (row, col) 印出 "cur/max"，用空白補到 totalWidth 個字元（不使用字串常數）。 |
+| function | `void drawWorldMap(int levelCount, int selected)` | 畫出關卡地圖：levelCount 個關卡標記，第 selected 個（1 以上）會被強調。 |
 
 ### Sprites
 
-Sprite drawing for units. Owner: B. Player cats (types 0-2) spawn on the right and face LEFT toward the enemy castle. Enemy units (types 3-4) spawn on the left and face RIGHT toward the player side. All coordinates stay strictly within [x, x + UnitTable.width(type) - 1] and [y, y + height(type) - 1]. Cats are drawn with 2 px lines. Each cat first fills its body (and ears) with white, then draws its lines, so a cat in front hides the lines of a cat behind it. Renderer.drawUnits draws from the back lane to the front lane for this.
+單位的圖案繪製。負責：B。 玩家的貓（種類 0-2）在右邊出現，面向左邊的敵方城堡。 敵方單位（種類 3-4）在左邊出現，面向右邊的玩家這一側。 所有座標都嚴格落在 [x, x + UnitTable.width(type) - 1] 與 [y, y + height(type) - 1] 之內。 貓用 2 像素的線條畫。每隻貓先把身體（與耳朵）填成白色，再畫線條，所以前面的貓會蓋住 後面那隻貓的線條。Renderer.drawUnits 因此從最後面一層畫到最前面一層。
 
 | 種類 | 簽名 | 說明 |
 |---|---|---|
-| function | `int height(int type)` | Sprite height in pixels for each unit type. |
-| function | `void draw(int type, int state, int frame, int x, int y)` | Draws the sprite for (type, state, frame) with its top-left corner at (x, y). |
-| function | `void erase(int type, int x, int y)` | Clears the area a sprite covered with its top-left corner at (x, y). |
-| function | `void drawOutline(int x1, int y1, int x2, int y2)` | Helper: draws a 1px black rectangle outline from (x1, y1) to (x2, y2). |
-| function | `void thickLine(int x1, int y1, int x2, int y2)` | Helper: a 2 px thick line, the line from (x1, y1) to (x2, y2) plus the same line one pixel lower. |
-| function | `void thickBox(int x1, int y1, int x2, int y2)` | Helper: a 2 px thick black rectangle outline from (x1, y1) to (x2, y2) (x1 + 3 < x2, y1 + 3 < y2). |
-| function | `void fillWhite(int bx1, int by1, int bx2, int by2, int lx1, int rx1, int earW, int earTop)` | Helper: fills the body rectangle and the two ear rectangles with white, so this sprite hides whatever a unit behind it drew there. Leaves the color set to black for the lines that follow. |
-| function | `void drawBasicCat(int x, int y, int w, int h, int state, int frame)` | Type 0: Basic Cat facing LEFT (tail on right, chomp and claws on left). Designed for 20 x 22 px. |
-| function | `void drawTankCat(int x, int y, int w, int h, int state, int frame)` | Type 1: Tank Cat facing LEFT (tall wall body with a calm face and a ground slam). Designed for 20 x 32 px. |
-| function | `void drawAxeCat(int x, int y, int w, int h, int state, int frame)` | Type 2: Axe Cat facing LEFT (helmet band, axe in the left hand). Designed for 20 x 24 px. |
-| function | `void drawDoge(int x, int y, int w, int h, int state, int frame)` | Type 3: Enemy Doge facing RIGHT (tail on left, snout and bite on right). |
-| function | `void drawHeavyEnemy(int x, int y, int w, int h, int state, int frame)` | Type 4+: Heavy Enemy facing RIGHT (bulky Hippoe-style beast with right-facing jaw). |
+| function | `int height(int type)` | 每種單位的圖案高度（像素）。 |
+| function | `void draw(int type, int state, int frame, int x, int y)` | 以 (x, y) 為左上角，畫出 (type, state, frame) 對應的圖案。 |
+| function | `void erase(int type, int x, int y)` | 清除以 (x, y) 為左上角的圖案原本佔用的區域。 |
+| function | `void drawOutline(int x1, int y1, int x2, int y2)` | 輔助函式：從 (x1, y1) 到 (x2, y2) 畫 1 像素的黑色矩形外框。 |
+| function | `void thickLine(int x1, int y1, int x2, int y2)` | 輔助函式：2 像素粗的線，也就是 (x1, y1) 到 (x2, y2) 的線，加上往下一個像素的同一條線。 |
+| function | `void thickBox(int x1, int y1, int x2, int y2)` | 輔助函式：從 (x1, y1) 到 (x2, y2) 畫 2 像素粗的黑色矩形外框（x1 + 3 < x2，y1 + 3 < y2）。 |
+| function | `void fillWhite(int bx1, int by1, int bx2, int by2, int lx1, int rx1, int earW, int earTop)` | 輔助函式：把身體矩形與兩個耳朵矩形填成白色，讓這個圖案蓋住後面單位在那裡畫的東西。 結束時顏色設回黑色，給接下來的線條使用。 |
+| function | `void drawBasicCat(int x, int y, int w, int h, int state, int frame)` | 種類 0：基本貓，面向左（沒有尾巴；攻擊時張大嘴，沒有爪子）。設計尺寸 20 x 22 像素。 |
+| function | `void drawTankCat(int x, int y, int w, int h, int state, int frame)` | 種類 1：坦克貓，面向左（高牆般的身體、平靜的臉、砸地攻擊）。設計尺寸 20 x 32 像素。 |
+| function | `void drawAxeCat(int x, int y, int w, int h, int state, int frame)` | 種類 2：斧頭貓，面向左（頭盔帶、左手拿斧頭）。設計尺寸 20 x 24 像素。 |
+| function | `void drawDoge(int x, int y, int w, int h, int state, int frame)` | 種類 3：敵方狗，面向右（尾巴在左，口鼻與咬在右）。 |
+| function | `void drawHeavyEnemy(int x, int y, int w, int h, int state, int frame)` | 種類 4 以上：重型敵人，面向右（河馬般的笨重野獸，下顎朝右）。 |
 
 ### Anim
 
-Full-screen animations that block until they finish. Owner: B. Unit walk, attack and death animations are NOT here: they are chosen by Sprites.draw from state and frame.
+全螢幕畫面：戰鬥前的入場動畫（播完才返回），以及只有文字、沒有動畫的勝利與失敗畫面。負責：B。 單位的行走、攻擊與死亡動畫不在這裡：它們由 Sprites.draw 依狀態與幀數選擇。
 
 | 種類 | 簽名 | 說明 |
 |---|---|---|
-| function | `void playIntro(int level)` | Entrance animation before a battle starts. Returns when finished. |
-| function | `void playWin()` | Victory animation (castle falling apart). Returns when finished. |
-| function | `void playLose()` | Defeat animation. Returns when finished. |
+| function | `void playIntro(int level)` | 戰鬥開始前的入場動畫。播完才返回。 |
+| function | `void playWin()` | 勝利畫面：清除畫面，在正中央印出 "VICTORY!"，沒有動畫。立刻返回。 |
+| function | `void playLose()` | 失敗畫面：清除畫面，在正中央印出 "DEFEAT..."，沒有動畫。立刻返回。 |
 
 <!-- END GENERATED -->

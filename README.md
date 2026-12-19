@@ -35,5 +35,5 @@
 
 - 介面以 `docs/interfaces.md` 為唯一依據，要改先開 issue 並全組同意。
 - `main` 分支永遠能編譯並執行，用 pull request 合併。
-- 原始碼註解一律用英文（官方編譯工具在部分電腦上讀不了中文）。
+- 原始碼註解用中文（UTF-8 存檔）。`/** */` 註解會自動產生 `docs/interfaces.md` 的 API 一覽。若你的電腦編譯失敗，請立刻告訴組員。
 - 詳細約定與 Jack 的地雷見 `docs/interfaces.md`。

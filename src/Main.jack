@@ -1,6 +1,6 @@
 /**
- * Full game entry point: WorldMap -> Battle -> ResultScreen loop. Winning a level opens the next one on the map.
- * Pressing ESC on the map ends the game with a goodbye screen, so the program does not look frozen.
+ * 整個遊戲的進入點：WorldMap -> Battle -> ResultScreen 的迴圈。打贏一關會在地圖上開放下一關。
+ * 在地圖按 ESC 會顯示結束畫面再結束遊戲，讓程式看起來不像當掉。
  */
 class Main {
     function void main() {
@@ -26,7 +26,7 @@ class Main {
         return;
     }
 
-    /** Goodbye screen shown when the player quits from the map: a framed banner in the middle of the screen. */
+    /** 玩家在地圖離開時顯示的結束畫面：畫面中央一個有框的橫幅。 */
     function void showEnding() {
         do Screen.clearScreen();
         do Screen.setColor(true);

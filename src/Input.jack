@@ -1,18 +1,18 @@
 /**
- * Keyboard helper with edge detection. Owner: C.
- * Key codes: SPACE 32, ENTER 128, digits 1..5 are 49..53, P 80 or p 112,
- * left 130, up 131, right 132, down 133, ESC 140.
+ * 鍵盤輔助工具，偵測「按下瞬間」。負責：C。
+ * 按鍵碼：SPACE 32、ENTER 128、數字 1..5 是 49..53、P 80 或 p 112、
+ * 左 130、上 131、右 132、下 133、ESC 140。
  */
 class Input {
     static int lastKey;
 
-    /** Resets edge detection. Call once at program start. */
+    /** 重設按下瞬間的偵測。程式開始時呼叫一次。 */
     function void init() {
         let lastKey = 0;
         return;
     }
 
-    /** Call once per frame. Returns a key code only on the frame the key goes down; a held key returns 0 afterwards. */
+    /** 每幀呼叫一次。只在按鍵剛按下的那一幀回傳按鍵碼；按住不放之後回傳 0。 */
     function int poll() {
         var int k;
         let k = Keyboard.keyPressed();
@@ -21,36 +21,36 @@ class Input {
         return k;
     }
 
-    /** Returns 0 to 4 for keys 1 to 5 (cat type to spawn), otherwise -1. Battle ignores types at or above UnitTable.numCats(). */
+    /** 按鍵 1 到 5 回傳 0 到 4（要出擊的貓種類），其他按鍵回傳 -1。種類大於等於 UnitTable.numCats() 時 Battle 會忽略。 */
     function int spawnIndex(int key) {
         if ((key > 48) & (key < 54)) { return key - 49; }
         return -1;
     }
 
-    /** True for SPACE while fighting: deploy the selected cat. */
+    /** 戰鬥中按 SPACE 時為 true：出擊選中的貓。 */
     function boolean isDeploy(int key) { return (key = 32); }
 
-    /** True for P or p: pause or resume. */
+    /** 按 P 或 p 時為 true：暫停或繼續。 */
     function boolean isPause(int key) { return ((key = 80) | (key = 112)); }
 
-    /** True for the left arrow. */
+    /** 按左方向鍵時為 true。 */
     function boolean isLeft(int key) { return (key = 130); }
 
-    /** True for the up arrow (pause menu navigation). */
+    /** 按上方向鍵時為 true（暫停選單移動用）。 */
     function boolean isUp(int key) { return (key = 131); }
 
-    /** True for the right arrow. */
+    /** 按右方向鍵時為 true。 */
     function boolean isRight(int key) { return (key = 132); }
 
-    /** True for the down arrow (pause menu navigation). */
+    /** 按下方向鍵時為 true（暫停選單移動用）。 */
     function boolean isDown(int key) { return (key = 133); }
 
-    /** True for SPACE (confirm). */
+    /** 按 SPACE 時為 true（確認）。 */
     function boolean isConfirm(int key) { return (key = 32); }
 
-    /** True for ENTER (alternative confirm in menus). */
+    /** 按 ENTER 時為 true（選單中的另一種確認）。 */
     function boolean isEnter(int key) { return (key = 128); }
 
-    /** True for ESC (quit). */
+    /** 按 ESC 時為 true（離開）。 */
     function boolean isEsc(int key) { return (key = 140); }
 }

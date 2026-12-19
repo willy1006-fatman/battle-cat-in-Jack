@@ -1,27 +1,27 @@
 /**
- * One deployed cat. Units live in a fixed pool created by Battle and are re-used with spawn(); never new/dispose
- * them mid-battle. Owner: A. Stats come from UnitTable; B draws a unit from getType(), getState(), getFrame() and getX().
- * A cat spawns under the home flag on the right, walks left toward the enemy castle on the left, and keeps attacking it until the battle ends.
- * Cats have no lifetime: once deployed they stay on the field. DYING and DEAD are kept for a future cause of death.
- * Each cat also has a depth (0 = front lane, larger = further back), chosen by Battle at spawn; B draws deeper cats higher up.
+ * 一隻出擊的貓。Unit 放在 Battle 建立的固定單位池裡，用 spawn() 重複使用；戰鬥中不要 new 或 dispose。
+ * 負責：A。數值來自 UnitTable；B 依 getType()、getState()、getFrame() 與 getX() 畫出單位。
+ * 貓在右邊我方旗子下出現，往左走向左邊的敵方城堡，並持續攻擊直到戰鬥結束。
+ * 貓沒有壽命：出擊後就一直留在場上。DYING 與 DEAD 保留給之後可能加入的死亡原因。
+ * 每隻貓還有一個深度（0 = 最前面一層，越大越後面），由 Battle 在出擊時決定；B 把越深的貓畫得越高。
  */
 class Unit {
     field int type, x, state, timer, atkCooldown, frame, depth;
     field boolean active;
 
-    /** State: walking toward the castle. */
+    /** 狀態：走向城堡。 */
     function int WALK() { return 0; }
 
-    /** State: attacking the castle (windup, hit or cooldown). */
+    /** 狀態：攻擊城堡（準備、命中或冷卻）。 */
     function int ATTACK() { return 1; }
 
-    /** State: playing the leaving animation (nothing triggers it yet). Lasts UnitTable.dyingFrames() frames. */
+    /** 狀態：播放離場動畫（目前沒有任何事會觸發）。持續 UnitTable.dyingFrames() 幀。 */
     function int DYING() { return 2; }
 
-    /** State: finished, the pool slot is free again. */
+    /** 狀態：結束，這個池格又空出來了。 */
     function int DEAD() { return 3; }
 
-    /** Creates an inactive pool slot. */
+    /** 建立一個不在場上的池格。 */
     constructor Unit new() {
         let type = 0;
         let x = 0;
@@ -34,7 +34,7 @@ class Unit {
         return this;
     }
 
-    /** (Re)initialises this slot as a fresh cat of aType centered under the home flag (Castle.homeX()) in lane aDepth (0 = front): state WALK, active. */
+    /** 把這個池格（重新）設定成一隻新的 aType 種類的貓，置中在我方旗子（Castle.homeX()）下方、深度層 aDepth（0 = 最前面）：狀態 WALK，在場上。 */
     method void spawn(int aType, int aDepth) {
         let type = aType;
         let depth = aDepth;
@@ -49,28 +49,28 @@ class Unit {
         return;
     }
 
-    /** True while this slot holds a live or leaving unit. */
+    /** 這個池格裡有在場或正在離場的單位時為 true。 */
     method boolean isActive() { return active; }
 
-    /** Cat type (0 to numCats() - 1). */
+    /** 貓的種類（0 到 numCats() - 1）。 */
     method int getType() { return type; }
 
-    /** Left edge in pixels (0 to 511). B derives y from Renderer.groundY(). */
+    /** 左邊緣的像素位置（0 到 511）。y 由 B 從 Renderer.groundY() 推算。 */
     method int getX() { return x; }
 
-    /** Depth lane given at spawn: 0 is the front, larger is further back. Only affects drawing. */
+    /** 出擊時給定的深度層：0 是最前面，越大越後面。只影響繪圖。 */
     method int getDepth() { return depth; }
 
-    /** One of WALK, ATTACK, DYING, DEAD. */
+    /** WALK、ATTACK、DYING、DEAD 其中之一。 */
     method int getState() { return state; }
 
-    /** Frames spent in the current state, for animation frame selection (B). */
+    /** 在目前狀態經過的幀數，給 B 選擇動畫幀用。 */
     method int getFrame() { return frame; }
 
     /**
-     * Advances this unit by one frame. castle is the target on the left edge.
-     * Walks left until within UnitTable.range(type) of the castle's right edge, then attacks every
-     * UnitTable.attackInterval(type) frames with castle.takeDamage(UnitTable.attack(type)).
+     * 讓這個單位前進一幀。castle 是左邊的攻擊目標。
+     * 往左走到距離城堡右邊緣 UnitTable.range(type) 以內，然後每隔
+     * UnitTable.attackInterval(type) 幀用 castle.takeDamage(UnitTable.attack(type)) 攻擊一次。
      */
     method void update(Castle castle) {
         var int stopX, maxX;
@@ -119,7 +119,7 @@ class Unit {
         return;
     }
 
-    /** Frees this object. */
+    /** 釋放這個物件。 */
     method void dispose() {
         do Memory.deAlloc(this);
         return;

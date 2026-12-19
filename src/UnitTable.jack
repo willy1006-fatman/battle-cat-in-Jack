@@ -1,14 +1,14 @@
 /**
- * Stat tables for the cat types, plus global limits. Owner: A.
- * Call init() once at start. Values match docs/balance.md.
- * Cat ids are 0 to maxCatTypes() - 1. Only the first numCats() are in use now; the rest are reserved rows.
- * To add a cat: fill its row in init(), then raise numCats() by one. Ids never shift.
- * Time is counted in frames, distance in pixels, prices in money units.
+ * 各種貓的數值表，以及全域上限。負責：A。
+ * 開始時呼叫一次 init()。數值與 docs/balance.md 一致。
+ * 貓的編號是 0 到 maxCatTypes() - 1。目前只使用前 numCats() 種；其餘是保留的列。
+ * 要新增一種貓：在 init() 填好它的那一列，再把 numCats() 加一。編號不會移動。
+ * 時間以幀計算，距離以像素計算，價格以金錢單位計算。
  */
 class UnitTable {
     static Array costs, cooldowns, speeds, attacks, ranges, intervals, widths;
 
-    /** Fills the tables. Must run before any other UnitTable function that reads stats. */
+    /** 填好數值表。必須在其他讀取數值的 UnitTable 函式之前執行。 */
     function void init() {
         var int i;
         let costs = Array.new(UnitTable.maxCatTypes());
@@ -33,7 +33,7 @@ class UnitTable {
         return;
     }
 
-    /** Writes one table row. Used by init() only. */
+    /** 寫入數值表的一列。只給 init() 使用。 */
     function void set(int type, int cost, int cooldown, int speed, int attack, int range, int interval, int width) {
         let costs[type] = cost;
         let cooldowns[type] = cooldown;
@@ -45,36 +45,36 @@ class UnitTable {
         return;
     }
 
-    /** Cat types currently in use: types 0 to numCats() - 1. Raise it (up to maxCatTypes()) when a row is added. */
+    /** 目前使用中的貓種類：種類 0 到 numCats() - 1。新增一列時把它加大（最多到 maxCatTypes()）。 */
     function int numCats() { return 2; }
 
-    /** Reserved capacity for cat types (rows in every table, number keys 1 to 5). */
+    /** 保留的貓種類容量（每個數值表的列數，對應數字鍵 1 到 5）。 */
     function int maxCatTypes() { return 5; }
 
-    /** Size of the shared unit pool: most cats that can be on screen at once. */
+    /** 共用單位池的大小：畫面上同時最多幾隻貓。 */
     function int poolSize() { return 4; }
 
-    /** Frames the disappearing animation lasts (a Unit stays DYING that long). */
+    /** 消失動畫持續的幀數（Unit 會維持 DYING 這麼久）。 */
     function int dyingFrames() { return 10; }
 
-    /** Price to deploy this cat, in money units. */
+    /** 出擊這種貓的價格（金錢單位）。 */
     function int cost(int type) { return costs[type]; }
 
-    /** Frames before the same cat type can be deployed again. */
+    /** 同一種貓再次出擊前要等的幀數。 */
     function int cooldown(int type) { return cooldowns[type]; }
 
-    /** Pixels moved per frame. */
+    /** 每幀移動的像素數。 */
     function int speed(int type) { return speeds[type]; }
 
-    /** Damage dealt to the castle per hit. */
+    /** 每次命中對城堡造成的傷害。 */
     function int attack(int type) { return attacks[type]; }
 
-    /** Attack reach in pixels, measured from the unit's front edge to the castle. */
+    /** 攻擊距離（像素），從單位的前緣量到城堡。 */
     function int range(int type) { return ranges[type]; }
 
-    /** Frames between two hits. */
+    /** 兩次命中之間的幀數。 */
     function int attackInterval(int type) { return intervals[type]; }
 
-    /** Sprite and hit-box width in pixels. */
+    /** 圖案與判定框的寬度（像素）。 */
     function int width(int type) { return widths[type]; }
 }

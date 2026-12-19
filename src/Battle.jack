@@ -1,47 +1,46 @@
 /**
- * One battle: owns the game loop, the unit pool, the castle and the money. Owner: C.
- * Rules: money grows every frame up to maxMoney(); the player selects a cat with the number keys or LEFT/RIGHT and
- * deploys the selected cat with SPACE (needs enough money and a finished cooldown); the player wins by destroying the enemy
- * castle on the left and loses when the time limit runs out; P opens the pause menu (Resume Game / Main Menu).
- * The clock stops while the game is paused.
+ * 一場戰鬥：擁有遊戲主迴圈、單位池、城堡與金錢。負責：C。
+ * 規則：金錢每幀增加，最多到 maxMoney()；玩家用數字鍵或 LEFT/RIGHT 選貓，按 SPACE 出擊選中的貓
+ * （錢要夠、冷卻要結束）；打倒左邊的敵方城堡就勝利，時間用完就失敗；P 開啟暫停選單
+ * （Resume Game / Main Menu）。暫停時計時停止。
  */
 class Battle {
     static int seed;
 
-    /** Result code: player won. */
+    /** 結果代碼：玩家勝利。 */
     function int WIN() { return 1; }
 
-    /** Result code: player lost. */
+    /** 結果代碼：玩家失敗。 */
     function int LOSE() { return 0; }
 
-    /** Result code: player returned to main menu / pressed ESC. */
+    /** 結果代碼：玩家回到主選單或按了 ESC。 */
     function int QUIT() { return -1; }
 
-    /** Internal marker meaning the battle is still going. Also what pause() returns for "resume". */
+    /** 內部標記，表示戰鬥還在進行。pause() 選「繼續」時也回傳這個值。 */
     function int RUNNING() { return -2; }
 
-    /** Milliseconds per frame (passed to Sys.wait). */
+    /** 每幀的毫秒數（傳給 Sys.wait）。 */
     function int frameMs() { return 30; }
 
-    /** Money added every frame (2 is about 66 per second). */
+    /** 每幀增加的金錢（2 大約是每秒 66）。 */
     function int moneyPerFrame() { return 2; }
 
-    /** Frames the "CAT LIMIT REACHED!" notice stays on screen after a deploy fails because the field is full. */
+    /** 場上已滿導致出擊失敗後，"CAT LIMIT REACHED!" 提示在畫面上停留的幀數。 */
     function int noticeFrames() { return 45; }
 
-    /** Money at the start of a battle. */
+    /** 戰鬥開始時的金錢。 */
     function int startMoney() { return 0; }
 
-    /** Battle time limit in seconds. Kept very large for now; lower it to make the game harder. */
+    /** 戰鬥時間限制（秒）。目前設得很大；調低可以讓遊戲變難。 */
     function int timeLimit() { return 900; }
 
-    /** Frames counted as one second of the time limit (about 1000 / frameMs()). */
+    /** 算作時間限制一秒的幀數（約 1000 / frameMs()）。 */
     function int framesPerSecond() { return 33; }
 
-    /** Money never goes above this (keeps the HUD at 4 digits and the 16-bit integer safe). */
+    /** 金錢不會超過這個值（讓 HUD 保持 4 位數，也避免 16 位元整數溢位）。 */
     function int maxMoney() { return 9999; }
 
-    /** Runs one whole battle for the given level (1 and up). Returns WIN() = 1, LOSE() = 0 (time is up) or QUIT() = -1. */
+    /** 執行指定關卡（1 以上）的一整場戰鬥。回傳 WIN() = 1、LOSE() = 0（時間到）或 QUIT() = -1。 */
     function int run(int level) {
         var Array units, cooldowns;
         var Castle castle;
@@ -148,7 +147,7 @@ class Battle {
         return result;
     }
 
-    /** Creates the unit pool: an array of n inactive Units. */
+    /** 建立單位池：一個含 n 個不在場上的 Unit 的陣列。 */
     function Array makePool(int n) {
         var Array units;
         var int i;
@@ -161,7 +160,7 @@ class Battle {
         return units;
     }
 
-    /** Creates the cooldown array: one counter per cat type in use, all 0 (ready to deploy). */
+    /** 建立冷卻陣列：每種使用中的貓一個計數器，全部為 0（可以出擊）。 */
     function Array makeCooldowns() {
         var Array cooldowns;
         var int i;
@@ -174,7 +173,7 @@ class Battle {
         return cooldowns;
     }
 
-    /** Disposes the first n units of the pool and then the pool array itself. */
+    /** 釋放單位池的前 n 個單位，再釋放單位池陣列本身。 */
     function void disposePool(Array units, int n) {
         var int i;
         var Unit u;
@@ -189,10 +188,10 @@ class Battle {
     }
 
     /**
-     * Pauses the battle and displays a centered two-option menu:
-     *   0 = Resume Game (returns RUNNING())
-     *   1 = Main Menu   (returns QUIT())
-     * UP/DOWN (or LEFT/RIGHT) switches option, SPACE/ENTER confirms, P resumes, ESC quits to menu.
+     * 暫停戰鬥並在畫面中央顯示兩個選項的選單：
+     *   0 = Resume Game（回傳 RUNNING()）
+     *   1 = Main Menu  （回傳 QUIT()）
+     * UP/DOWN（或 LEFT/RIGHT）切換選項，SPACE/ENTER 確認，P 繼續遊戲，ESC 回到選單。
      */
     function int pause() {
         var int key, result, selected, prevSelected;
@@ -237,10 +236,10 @@ class Battle {
     }
 
     /**
-     * Tries to deploy a cat of type catType (0 to numCats() - 1). Fails when the type is on cooldown, money is below its
-     * price, or no pool slot is free. On success the unit is spawned in a random free depth lane (see pickDepth), the
-     * cooldown starts and the price is returned (0 or more); the caller subtracts it from its money.
-     * On failure returns -1 and changes nothing.
+     * 嘗試出擊一隻 catType 種類的貓（0 到 numCats() - 1）。這種貓還在冷卻、錢不夠付價格，
+     * 或單位池沒有空位時就失敗。成功時，這隻貓會出現在隨機一個空的深度層（見 pickDepth），
+     * 冷卻開始計算並回傳價格（0 以上）；由呼叫者從金錢扣掉。
+     * 失敗時回傳 -1，什麼都不改變。
      */
     function int trySpawnCat(Array units, int n, Array cooldowns, int money, int catType) {
         var Unit u;
@@ -254,7 +253,7 @@ class Battle {
         return UnitTable.cost(catType);
     }
 
-    /** Returns the first inactive unit in the pool, or null if the pool is full. */
+    /** 回傳單位池裡第一個不在場上的單位；單位池滿了就回傳 null。 */
     function Unit freeUnit(Array units, int n) {
         var int i;
         var Unit u;
@@ -267,7 +266,7 @@ class Battle {
         return null;
     }
 
-    /** Counts every cat deploy cooldown down by one frame (stops at 0). */
+    /** 把每種貓的出擊冷卻減少一幀（到 0 為止）。 */
     function void tickCooldowns(Array cooldowns) {
         var int i;
         let i = 0;
@@ -279,8 +278,8 @@ class Battle {
     }
 
     /**
-     * Returns a pseudo-random number from 0 to n - 1 (n from 1 to 1009). Jack has no random numbers, so this is a small
-     * linear congruential generator that never overflows 16 bits: seed = (seed * 31 + 7) mod 1009.
+     * 回傳 0 到 n - 1 的偽隨機數（n 為 1 到 1009）。Jack 沒有亂數，所以這是一個小型的
+     * 線性同餘產生器，計算過程不會超出 16 位元：seed = (seed * 31 + 7) mod 1009。
      */
     function int random(int n) {
         if ((seed < 0) | (seed > 1008)) { let seed = 0; }
@@ -288,14 +287,14 @@ class Battle {
         return Battle.mod(seed, n);
     }
 
-    /** a mod b for a at least 0 and b at least 1. */
+    /** a mod b，a 至少為 0、b 至少為 1。 */
     function int mod(int a, int b) {
         return a - ((a / b) * b);
     }
 
     /**
-     * Chooses a depth lane (0 to n - 1) for a new cat: a random lane that no active unit is using, so cats never
-     * stand exactly on top of each other. There are as many lanes as pool slots, so a free slot always has a free lane.
+     * 幫新出擊的貓選一個深度層（0 到 n - 1）：隨機選一個沒有在場單位使用的層，讓貓永遠不會
+     * 完全疊在一起。深度層數和單位池格數一樣多，所以有空格就一定有空的層。
      */
     function int pickDepth(Array units, int n) {
         var int lane, free, pick;
@@ -318,7 +317,7 @@ class Battle {
         return 0;
     }
 
-    /** True if an active unit among the first n of the pool stands in the given depth lane. */
+    /** 單位池前 n 個之中，有在場單位站在指定的深度層時為 true。 */
     function boolean laneTaken(Array units, int n, int lane) {
         var int i;
         var Unit u;

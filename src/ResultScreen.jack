@@ -1,9 +1,9 @@
 /**
- * Win / lose screen shown after a battle. Owner: C (animations come from B's Anim class).
+ * 戰鬥結束後的勝利／失敗畫面。負責：C（畫面中央的文字由 B 的 Anim class 印出）。
  */
 class ResultScreen {
 
-    /** Plays the win (result = 1) or lose (result = 0) animation, then waits for SPACE. Returns when the player confirms. */
+    /** 顯示勝利（result = 1）或失敗（result = 0）畫面，然後等待 SPACE。玩家確認後返回。 */
     function void run(int result) {
         var int key;
         if (result = 1) {
@@ -11,7 +11,7 @@ class ResultScreen {
         } else {
             do Anim.playLose();
         }
-        do Output.moveCursor(20, 18);
+        do Output.moveCursor(20, 20);
         do Renderer.say("Press SPACE to continue");
         let key = 0;
         while (~(Input.isConfirm(key))) {

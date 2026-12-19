@@ -1,27 +1,27 @@
 /**
- * Level map screen. Logic: C. Drawing: B (Renderer.drawWorldMap, which clears the screen itself).
- * All levelCount() stages are always shown. Only level 1 is open at first, and winning the newest open level opens the
- * next one. The cursor cannot move onto a locked stage: trying shows "NOT UNLOCKED YET!" for a moment.
+ * 關卡地圖畫面。邏輯：C。繪圖：B（Renderer.drawWorldMap，會自己清除畫面）。
+ * levelCount() 個關卡一律都會顯示。一開始只開放第 1 關，打贏最新開放的那一關才開放下一關。
+ * 游標不能移到未開放的關卡：嘗試移過去會短暫顯示 "NOT UNLOCKED YET!"。
  */
 class WorldMap {
     static int unlocked;
 
-    /** Opens only level 1. Call once at program start. */
+    /** 只開放第 1 關。程式開始時呼叫一次。 */
     function void init() {
         let unlocked = 1;
         return;
     }
 
-    /** Total number of levels in the game, all shown on the map. The castle gets stronger every level (Castle.hpFor). */
+    /** 遊戲的關卡總數，全部都顯示在地圖上。城堡每一關都會變強（Castle.hpFor）。 */
     function int levelCount() { return 5; }
 
-    /** Number of open levels (1 to levelCount()): the player may choose level 1 to unlockedCount(). */
+    /** 已開放的關卡數（1 到 levelCount()）：玩家可以選第 1 關到第 unlockedCount() 關。 */
     function int unlockedCount() { return unlocked; }
 
-    /** Map loops the "NOT UNLOCKED YET!" notice stays on screen (one loop is about 30 ms). */
+    /** "NOT UNLOCKED YET!" 提示在畫面上停留的地圖迴圈次數（一次迴圈約 30 ms）。 */
     function int noticeLoops() { return 45; }
 
-    /** Call after a won battle. Winning the newest open level opens the next one (up to levelCount()). */
+    /** 打贏一場戰鬥後呼叫。打贏最新開放的關卡會開放下一關（最多到 levelCount()）。 */
     function void markCleared(int level) {
         if ((level = unlocked) & (unlocked < WorldMap.levelCount())) {
             let unlocked = unlocked + 1;
@@ -30,9 +30,9 @@ class WorldMap {
     }
 
     /**
-     * Shows the map with every stage, starting on the newest open one. LEFT and RIGHT change the selected stage among
-     * the open ones (RIGHT onto a locked stage shows the notice instead), SPACE starts it, ESC quits.
-     * Returns the chosen level (1 and up), or -1 if the player quits.
+     * 顯示有全部關卡的地圖，游標從最新開放的關卡開始。LEFT 與 RIGHT 在已開放的關卡間切換
+     * （往未開放的關卡按 RIGHT 會改成顯示提示），SPACE 開始該關，ESC 離開。
+     * 回傳選到的關卡（1 以上），玩家離開時回傳 -1。
      */
     function int run() {
         var int key, selected, count, notice;

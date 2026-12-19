@@ -1,15 +1,15 @@
 /**
- * All battle drawing with fine-grained incremental updates (Battle Cats layout). Owner: B.
- * Rule: Battle calls drawUnits, drawHud, drawMoney, drawSelection and drawTimer EVERY frame, so they redraw only what changed.
- * Rule: never put a string constant inside code that runs every frame (see docs/interfaces.md, Jack pitfalls).
- * Rule: print fixed text with Renderer.say("..."), which frees the string afterwards, so nothing leaks.
+ * 所有戰鬥畫面的繪圖，以細部的增量方式更新（上方列、戰場、下方貓咪卡片的版面）。負責：B。
+ * 規則：Battle 每一幀都會呼叫 drawUnits、drawHud、drawMoney、drawSelection 與 drawTimer，所以它們只重畫有變動的部分。
+ * 規則：不要在每幀都會執行的程式碼裡放字串常數（見 docs/interfaces.md 的 Jack 陷阱）。
+ * 規則：固定文字用 Renderer.say("...") 印出，它印完會釋放字串，所以不會洩漏記憶體。
  */
 class Renderer {
     static Array lastX, lastY, lastType, lastCooldowns;
     static int lastCastleHp, lastOverheadFill;
     static int lastMoney, lastSelected, lastTimer, lastNotice, hpCol;
 
-    /** Allocates per-slot and HUD caches. Call once at program start. */
+    /** 配置每個池格與 HUD 的快取。程式開始時呼叫一次。 */
     function void init() {
         var int i, n, cats;
         let n = UnitTable.poolSize();
@@ -45,8 +45,8 @@ class Renderer {
     }
 
     /**
-     * Prints s at the cursor, then frees it. Pass ONLY a string constant such as Renderer.say("Hi"):
-     * Jack builds a new String every time a constant runs and never frees it, so this stops the leak.
+     * 在游標位置印出 s，然後釋放它。只能傳字串常數，例如 Renderer.say("Hi")：
+     * Jack 每次執行到字串常數都會建立新的 String 而且永遠不釋放，這個函式就是用來防止洩漏。
      */
     function void say(String s) {
         do Output.printString(s);
@@ -54,36 +54,36 @@ class Renderer {
         return;
     }
 
-    /** y pixel of the ground line. Leaves y = 191..255 for the bottom cat deployment bar. */
+    /** 地面線的 y 像素。y = 191..255 留給下方的貓咪出擊列。 */
     function int groundY() { return 180; }
 
     /**
-     * y of the road's back edge line. The road is the strip between this line and groundY() (its front edge): the feet
-     * of every depth lane land inside it, so every cat stands on the road.
+     * 路面後緣線的 y。路面是這條線與 groundY()（路面前緣）之間的帶狀區域：每個深度層的貓
+     * 腳都落在裡面，所以每隻貓都站在路上。
      */
     function int roadTop() {
         return (Renderer.groundY() - ((UnitTable.poolSize() - 1) * Renderer.laneStep())) - 2;
     }
 
-    /** y of the middle of the road. The enemy castle and the home flag stand on it. */
+    /** 路面中間的 y。敵方城堡與我方旗子立在這裡。 */
     function int roadMid() {
         return (Renderer.roadTop() + Renderer.groundY()) / 2;
     }
 
-    /** Pixels a unit is drawn higher for each depth lane behind the front one (lane 0 stands on the ground line). Kept small for a flat viewing angle, so cats behind never look like they stand on the heads of cats in front. */
+    /** 單位每往後一個深度層就往上畫的像素數（第 0 層站在地面線上）。保持很小以呈現平視的角度，讓後面的貓看起來不會像站在前面的貓頭上。 */
     function int laneStep() { return 2; }
 
-    /** Top y of unit u's sprite: on the ground line, raised by laneStep() for each depth lane. */
+    /** 單位 u 圖案的上緣 y：站在地面線上，每個深度層再往上提高 laneStep()。 */
     function int unitY(Unit u) {
         return (Renderer.groundY() - Sprites.height(u.getType())) - (u.getDepth() * Renderer.laneStep());
     }
 
-    /** Pixels a unit is drawn further right for each depth lane behind the front one (drawing only, not combat). */
+    /** 單位每往後一個深度層就往右畫的像素數（只影響繪圖，不影響戰鬥）。 */
     function int laneShift() { return 4; }
 
     /**
-     * Left x of unit u's sprite: its real x moved right by laneShift() for each depth lane, so two cats standing at the
-     * same spot are both visible. Clamped so the sprite never leaves the screen.
+     * 單位 u 圖案的左緣 x：實際的 x 每個深度層再往右移 laneShift()，讓站在同一個位置的兩隻貓
+     * 都看得到。會限制在範圍內，圖案不會超出螢幕。
      */
     function int unitX(Unit u) {
         var int x, maxX;
@@ -93,7 +93,7 @@ class Renderer {
         return x;
     }
 
-    /** Clears the screen, resets caches, and draws top bar, ground line, and bottom cat cards. */
+    /** 清除畫面、重設快取，並畫出上方列、地面線與下方的貓咪卡片。 */
     function void drawBackground() {
         var int i, gx, baseCol, cardLeft, cardRight;
         let i = 0;
@@ -177,7 +177,7 @@ class Renderer {
         return;
     }
 
-    /** Prints the Battle Cats unit name for slot index (called once during drawBackground). */
+    /** 印出第 index 格的貓咪名稱（在 drawBackground 時呼叫一次）。 */
     function void printCatName(int index) {
         if (index = 0) { do Renderer.say("1:BasicCat"); return; }
         if (index = 1) { do Renderer.say("2:TankCat"); return; }
@@ -187,7 +187,7 @@ class Renderer {
         return;
     }
 
-    /** Draws the left-edge enemy castle once and initializes its overhead HP text and bar. */
+    /** 畫一次左邊的敵方城堡，並初始化城堡上方的血量文字與血條。 */
     function void drawCastle(Castle c) {
         var int x, x2, bot, top, w, midX;
         let x = c.getX();
@@ -241,13 +241,13 @@ class Renderer {
         return;
     }
 
-    /** Updates ONLY the "cur/max" HP numbers above the castle HP bar (row 8, right after the "HP:" label). */
+    /** 只更新城堡血條上方的 "cur/max" 血量數字（第 8 列，緊接在 "HP:" 標籤後面）。 */
     function void drawCastleHpText(int hp, int maxHp) {
         do Renderer.printRatio(8, hpCol + 3, hp, maxHp, 9);
         return;
     }
 
-    /** Updates ONLY the HP bar above the castle roof (y = 102..108) without redrawing the castle. */
+    /** 只更新城堡屋頂上方的血條（y = 102..108），不重畫城堡。 */
     function void drawCastleHpBar(Castle c) {
         var int x, x2, w, barTop, barBot, innerLeft, innerRight, innerW, fill;
         let x = c.getX();
@@ -283,7 +283,7 @@ class Renderer {
         return;
     }
 
-    /** Updates ONLY one cat's cooldown number and visual recharge bar inside its bottom card. */
+    /** 只更新一隻貓下方卡片裡的冷卻數字與充能條。 */
     function void drawCooldownSlot(int index, int cd) {
         var int baseCol, cardLeft, cardRight, innerLeft, innerRight, innerW, maxCd, ready, fill;
         if ((index < 0) | (~(index < 5))) { return; }
@@ -318,7 +318,7 @@ class Renderer {
         return;
     }
 
-    /** Updates ONLY the top-right money display "cur/max" (row 1, col 54) when money changed. */
+    /** 金錢改變時，只更新右上角的金錢顯示 "cur/max"（第 1 列，第 54 欄）。 */
     function void drawMoney(int money, int maxMoney) {
         if (money = lastMoney) {
             return;
@@ -328,7 +328,7 @@ class Renderer {
         return;
     }
 
-    /** Updates ONLY the top-center remaining time as "M:SS" (row 1, col 32) when it changed. Negative shows 0:00. */
+    /** 剩餘時間改變時，只更新上方中央的 "M:SS"（第 1 列，第 32 欄）。負數顯示 0:00。 */
     function void drawTimer(int seconds) {
         var int m, sec, len;
         if (seconds = lastTimer) {
@@ -351,7 +351,7 @@ class Renderer {
         return;
     }
 
-    /** Updates ONLY the '*' marker and outer highlight border for the selected cat card. */
+    /** 只更新選中貓咪卡片的 '*' 標記與外框強調。 */
     function void drawSelection(int selected) {
         var int i, baseCol, cardLeft, cardRight;
         if (selected = lastSelected) {
@@ -378,7 +378,7 @@ class Renderer {
         return;
     }
 
-    /** Draws the centered pause modal with two options: Resume Game (0) and Main Menu (1). */
+    /** 在畫面中央畫出暫停視窗，有兩個選項：Resume Game（0）與 Main Menu（1）。 */
     function void drawPause(int selected) {
         // Clear modal region (x = 144..367, y = 51..147), below the top bar and the controls hint
         do Screen.setColor(false);
@@ -409,7 +409,7 @@ class Renderer {
         return;
     }
 
-    /** Updates ONLY the '>' selection arrow inside the pause modal (no string literals). */
+    /** 只更新暫停視窗裡的 '>' 選擇箭頭（不使用字串常數）。 */
     function void updatePauseCursor(int selected) {
         do Output.moveCursor(8, 23);
         if (selected = 0) {
@@ -427,8 +427,8 @@ class Renderer {
     }
 
     /**
-     * Erases the centered pause modal so nothing is left behind when the battle resumes. Units under it are redrawn by
-     * the next drawUnits; the notice is marked unknown so the next drawNotice redraws it if it is still showing.
+     * 擦掉畫面中央的暫停視窗，讓戰鬥繼續時不留殘影。被蓋住的單位由下一次 drawUnits 重畫；
+     * 提示被標成未知狀態，若仍在顯示，下一次 drawNotice 會重畫它。
      */
     function void clearPause() {
         do Screen.setColor(false);
@@ -438,8 +438,8 @@ class Renderer {
     }
 
     /**
-     * Shows (show = true) or hides the "CAT LIMIT REACHED!" notice a little above the middle of the screen
-     * (row 6, y = 66..76). Called every frame; draws only when the state changes.
+     * 顯示（show = true）或隱藏畫面中間稍上方的 "CAT LIMIT REACHED!" 提示
+     * （第 6 列，y = 66..76）。每幀呼叫；只在狀態改變時才畫。
      */
     function void drawNotice(boolean show) {
         var int state;
@@ -460,8 +460,8 @@ class Renderer {
     }
 
     /**
-     * Shows (show = true) or hides the "NOT UNLOCKED YET!" notice on the world map (row 7, y = 77..87, between the
-     * title and the stages). Called every map loop; draws only when the state changes. drawWorldMap resets it.
+     * 顯示（show = true）或隱藏地圖上的 "NOT UNLOCKED YET!" 提示（第 7 列，y = 77..87，
+     * 在標題與關卡之間）。每次地圖迴圈都呼叫；只在狀態改變時才畫。drawWorldMap 會重設它。
      */
     function void drawLockedNotice(boolean show) {
         var int state;
@@ -481,12 +481,12 @@ class Renderer {
         return;
     }
 
-    /** Top y of the home flag pole. The flag hangs above the tallest cat, so cats only ever cross the pole. */
+    /** 我方旗桿的上緣 y。旗子掛在最高的貓上方，所以貓只會穿過旗桿。 */
     function int flagTop() { return 118; }
 
     /**
-     * Draws the player's home flag at Castle.homeX(): a pole standing in the middle of the road with a square banner on its
-     * right, the same shape as the flag in Anim.playLose. Cats appear under it.
+     * 在 Castle.homeX() 畫出我方旗子：一根立在路面中間的旗桿，右邊掛著方形旗幟。
+     * 貓從它下方出現。
      */
     function void drawHomeFlag() {
         var int px, top;
@@ -498,7 +498,7 @@ class Renderer {
         return;
     }
 
-    /** Redraws only the 2 px flag pole, standing in the middle of the road (units walking past erase it). */
+    /** 只重畫立在路面中間、2 像素寬的旗桿（走過的單位會把它擦掉）。 */
     function void drawFlagPole() {
         var int px;
         let px = Castle.homeX();
@@ -507,7 +507,7 @@ class Renderer {
         return;
     }
 
-    /** Helper: draws a 1px rectangle outline using the current Screen color. */
+    /** 輔助函式：用目前的 Screen 顏色畫 1 像素的矩形外框。 */
     function void drawRectOutline(int x1, int y1, int x2, int y2) {
         do Screen.drawLine(x1, y1, x2, y1);
         do Screen.drawLine(x1, y2, x2, y2);
@@ -516,7 +516,7 @@ class Renderer {
         return;
     }
 
-    /** Safely computes filled pixel width [0..barWidth] without 16-bit integer overflow. */
+    /** 安全地計算填滿的像素寬度 [0..barWidth]，不會發生 16 位元整數溢位。 */
     function int computeBarFill(int cur, int max, int barWidth) {
         var int fill;
         if (~(cur > 0)) { return 0; }
@@ -532,9 +532,9 @@ class Renderer {
     }
 
     /**
-     * Erases what was drawn for the first n pool slots last frame, then draws every active unit from the back lane
-     * to the front lane (depth n - 1 down to 0), so cats in front are drawn over cats behind them.
-     * Also repairs the road's back edge under erased units and redraws the home flag pole between the back and front lanes.
+     * 擦掉上一幀為前 n 個池格畫的東西，再從最後面一層畫到最前面一層
+     * （深度 n - 1 到 0）畫出每個在場單位，讓前面的貓蓋住後面的貓。
+     * 同時修補被擦掉的單位下方的路面後緣，並在前後層之間重畫我方旗桿。
      */
     function void drawUnits(Array units, int n) {
         var int i, x, y, lane, roadY;
@@ -578,7 +578,7 @@ class Renderer {
     }
 
     /**
-     * Incrementally updates ONLY the castle overhead HP (text + bar) and changed cat cooldown slots.
+     * 以增量方式只更新城堡上方的血量（文字與血條）以及有變動的貓咪冷卻格。
      */
     function void drawHud(Castle castle, Array cooldowns) {
         var int i, cur, cd;
@@ -604,7 +604,7 @@ class Renderer {
         return;
     }
 
-    /** Returns character count of value when printed by Output.printInt. */
+    /** 回傳 value 用 Output.printInt 印出時的字元數。 */
     function int numDigits(int value) {
         var int digits, v;
         let digits = 1;
@@ -620,7 +620,7 @@ class Renderer {
         return digits;
     }
 
-    /** Prints value at (row, col) padded with spaces to width characters (no string literals). */
+    /** 在 (row, col) 印出 value，用空白補到 width 個字元（不使用字串常數）。 */
     function void printPaddedNum(int row, int col, int value, int width) {
         var int len;
         let len = Renderer.numDigits(value);
@@ -633,7 +633,7 @@ class Renderer {
         return;
     }
 
-    /** Prints "cur/max" at (row, col), padded with spaces to totalWidth characters (no string literals). */
+    /** 在 (row, col) 印出 "cur/max"，用空白補到 totalWidth 個字元（不使用字串常數）。 */
     function void printRatio(int row, int col, int cur, int max, int totalWidth) {
         var int len;
         let len = (Renderer.numDigits(cur) + 1) + Renderer.numDigits(max);
@@ -648,7 +648,7 @@ class Renderer {
         return;
     }
 
-    /** Draws the level map: levelCount level markers with the one at index selected (1 and up) highlighted. */
+    /** 畫出關卡地圖：levelCount 個關卡標記，第 selected 個（1 以上）會被強調。 */
     function void drawWorldMap(int levelCount, int selected) {
         var int i, step, nodeX, prevX, col;
         do Screen.clearScreen();

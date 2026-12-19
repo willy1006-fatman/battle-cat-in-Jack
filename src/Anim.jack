@@ -1,10 +1,10 @@
 /**
- * Full-screen animations that block until they finish. Owner: B.
- * Unit walk, attack and death animations are NOT here: they are chosen by Sprites.draw from state and frame.
+ * 全螢幕畫面：戰鬥前的入場動畫（播完才返回），以及只有文字、沒有動畫的勝利與失敗畫面。負責：B。
+ * 單位的行走、攻擊與死亡動畫不在這裡：它們由 Sprites.draw 依狀態與幀數選擇。
  */
 class Anim {
 
-    /** Entrance animation before a battle starts. Returns when finished. */
+    /** 戰鬥開始前的入場動畫。播完才返回。 */
     function void playIntro(int level) {
         var int step, barW;
         do Screen.clearScreen();
@@ -31,66 +31,19 @@ class Anim {
         return;
     }
 
-    /** Victory animation (castle falling apart). Returns when finished. */
+    /** 勝利畫面：清除畫面，在正中央印出 "VICTORY!"，沒有動畫。立刻返回。 */
     function void playWin() {
-        var int step, topY, ground;
-        let ground = 200;
         do Screen.clearScreen();
-        do Screen.setColor(true);
-
-        // Ground line
-        do Screen.drawLine(60, ground, 451, ground);
-
-        // Animate enemy castle collapsing into rubble
-        let step = 0;
-        while (step < 5) {
-            let topY = 128 + (step * 14);
-            do Screen.setColor(false);
-            do Screen.drawRectangle(200, 120, 312, ground - 1);
-
-            do Screen.setColor(true);
-            do Screen.drawRectangle(236 - (step * 2), topY, 276 + (step * 2), ground - 1);
-
-            // Flying debris and shockwave lines
-            do Screen.drawLine(226 - (step * 3), ground - 6, 234 - (step * 3), ground - 14);
-            do Screen.drawLine(286 + (step * 3), ground - 6, 278 + (step * 3), ground - 14);
-            do Sys.wait(120);
-            let step = step + 1;
-        }
-
-        // Framed victory banner
-        do Screen.drawRectangle(152, 62, 359, 65);
-        do Screen.drawRectangle(152, 102, 359, 105);
-        do Output.moveCursor(7, 27);
+        do Output.moveCursor(11, 28);
         do Renderer.say("VICTORY!");
-        do Sys.wait(800);
         return;
     }
 
-    /** Defeat animation. Returns when finished. */
+    /** 失敗畫面：清除畫面，在正中央印出 "DEFEAT..."，沒有動畫。立刻返回。 */
     function void playLose() {
-        var int step;
         do Screen.clearScreen();
-        do Screen.setColor(true);
-
-        // Ground line and broken flag post
-        do Screen.drawLine(80, 200, 431, 200);
-        do Screen.drawLine(256, 150, 256, 200);
-
-        // Dropping banner animation
-        let step = 0;
-        while (step < 5) {
-            do Screen.setColor(false);
-            do Screen.drawRectangle(257, 150, 290, 199);
-            do Screen.setColor(true);
-            do Screen.drawRectangle(257, 152 + (step * 8), 282, 164 + (step * 8));
-            do Sys.wait(110);
-            let step = step + 1;
-        }
-
-        do Output.moveCursor(8, 27);
+        do Output.moveCursor(11, 27);
         do Renderer.say("DEFEAT...");
-        do Sys.wait(800);
         return;
     }
 }
