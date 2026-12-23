@@ -560,7 +560,19 @@
 
 <h2 id="ch6"><span class="num">6</span>調查、心得與分工 <span class="tag">Surveyed · Learned</span></h2>
 <p class="lead">負責：三人</p>
-<p class="todo">待撰寫：如實寫出向 AI 諮詢的內容：問了什麼、AI 建議什麼、採用與修改了哪些、哪些是組員自己實作與驗證的。</p>
+
+<h3>張宇呈（A）— 戰鬥與數值</h3>
+<p class="owner">負責檔案：<code>Unit.jack</code>、<code>UnitTable.jack</code>、<code>Castle.jack</code>、<code>tests/a-combat/Main.jack</code>、<code>docs/balance.md</code></p>
+
+<p>開發期間我提供介面文件與骨架程式，請 AI 協助產出 <code>Unit.update</code> 戰鬥邏輯、初始數值與 <code>a-combat</code> 測試，並在整合異常時協助判讀 <code>git diff</code>。實際採用時，我檢視 <code>Battle.jack</code> 後刪除了 AI 補在 <code>UnitTable</code> 裡重複的錢包函式，維持單一資料來源，也依照全組的決議調整為右往左攻城與 4 格物件池上限；所有程式都有對照投影片確認語法是否正確，並在 VM Emulator 實測驗證。</p>
+
+<p>這是我第一次與他人用github合作開發，過程中我遇到了很多問題與挑戰，其中最深刻的經驗是我測試 <code>a-combat</code> 時全過，整合版卻直接跳出勝負畫面，後來我問了AI，依照它說的重跑了 <code>gen_interfaces.py</code> 並比對 <code>git diff</code> 之後，才發現 <code>src/Main.jack</code> 不小心被測試檔覆蓋，這也讓我更了解了版本管理的概念。這次專案歷經多次規格轉向，靠著介面契約、資料表設計與獨立測試才沒改壞，也讓我學到了合作進行專案時，維護介面契約文件的重要性。在缺乏繼承、GC、<code>else if</code> 與運算優先順序的 Jack 環境開發，則讓我體會到我使用的其他程式語言原來做了那麼多的設計，才讓我可以輕鬆的寫程式。</p>
+
+<h3>宋恩澤（B）— 畫面與動畫</h3>
+<p class="todo">待撰寫（B）：如實寫出向 AI 與資料調查的內容、開發過程遇到的問題與個人心得。</p>
+
+<h3>詹哲崴（C）— 流程與整合</h3>
+<p class="todo">待撰寫（C）：如實寫出向 AI 與資料調查的內容、開發過程遇到的問題與個人心得。</p>
 
 </main>
 </body>
