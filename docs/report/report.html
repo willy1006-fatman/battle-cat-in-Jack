@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>（專案名稱待定）期末專案報告</title>
+<title>battle-cat-in-Jack期末專案報告</title>
 <style>
   :root {
     --ink: #1f2428;
@@ -64,7 +64,7 @@
   nav.toc a:hover { text-decoration: underline; }
   nav.toc .desc { display: block; font-weight: 400; color: var(--muted); font-size: 0.9rem; }
   nav.toc .kind { font-size: 0.85rem; }
-  nav.toc .who { font-weight: 700; min-width: 2.5em; text-align: right; }
+  nav.toc .who { font-weight: 700; min-width: 3.2em; text-align: right; }
 
   table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 0.95rem; }
   th, td { border-bottom: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
@@ -80,6 +80,7 @@
   .card { background: var(--tint); border-radius: 10px; padding: 14px 16px; }
   .card h4 { margin: 0 0 4px; color: var(--accent); font-size: 1rem; }
   .card p { margin: 0; font-size: 0.95rem; }
+  .card img { width: 100%; border: 1px solid var(--ink); image-rendering: pixelated; display: block; margin: 8px 0; }
   .stat .big { font-size: 1.8rem; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
   .stat .label { font-weight: 700; }
   .stat .note { color: var(--muted); font-size: 0.88rem; }
@@ -152,11 +153,10 @@
   <div>
     <b>草稿註記（列印時隱藏，定稿前刪除這一列）</b>
     <ol>
-      <li>專案名稱、團隊名稱還沒決定，暫用「（專案名稱待定）」。截圖上的 BATTLE CATS 與貓名來自現有的商業遊戲，建議改成自己的名稱後重拍截圖。</li>
-      <li>第 1、2 章是 C 的草稿；第 3 章（A）、第 4 章（B）、第 5 章由 C 依程式碼先寫好草稿，請 A、B 各自確認；第 6 章（三人）還沒寫。</li>
+      <li>截圖上的 BATTLE CATS 與貓名來自現有的商業遊戲，建議改成自己的名稱後重拍截圖。</li>
+      <li>第 1 到 5 章由詹哲崴先寫好草稿：第 2、3 章請張宇呈確認，第 4 章請宋恩澤確認，第 5 章三人確認；第 6 章還缺宋恩澤的心得。</li>
       <li>課程規定報告不能放原始碼連結，請不要貼 GitHub 網址。</li>
       <li>課程要求報告是 HTML 或 PDF：可直接繳交這個 HTML（連同 <code>img/</code> 資料夾），或用瀏覽器列印成 PDF。</li>
-      <li>「如何試玩」定稿前請用實際要繳交的檔案，在網頁版與 Java 版各走一次，確認步驟與選單名稱正確。</li>
     </ol>
   </div>
 </aside>
@@ -165,10 +165,10 @@
   <div class="inner">
     <div>
       <p class="course">Introduction to Computer · Fall 2026 · 期末專案報告</p>
-      <h1>（專案名稱待定）</h1>
+      <h1>battle-cat-in-Jack</h1>
       <p class="sub">用 Jack 語言在 Hack 平台上打造的<b>貓咪攻城遊戲</b></p>
       <dl>
-        <dt>團隊</dt><dd>（團隊名稱待定）</dd>
+        <dt>團隊</dt><dd>SolidLearning</dd>
         <dt>組員</dt><dd>張宇呈、宋恩澤、詹哲崴</dd>
       </dl>
     </div>
@@ -181,10 +181,10 @@
 <nav class="toc" aria-label="報告內容">
   <h2 style="border-top:none;margin-top:40px"><span class="num"></span>報告內容</h2>
   <ol>
-    <li><span class="n">1</span><span><a href="#ch1">專案簡介</a><span class="desc">玩法、操作、數值、畫面、如何試玩</span></span><span class="kind">Implemented</span><span class="who">C</span></li>
-    <li><span class="n">2</span><span><a href="#ch2">系統架構</a><span class="desc">class 分工、畫面流程、每幀流程、物件池</span></span><span class="kind">Implemented</span><span class="who">C</span></li>
-    <li><span class="n">3</span><span><a href="#ch3">戰鬥與數值</a><span class="desc">資料表驅動的單位設計、移動與攻擊規則</span></span><span class="kind">Implemented</span><span class="who">A</span></li>
-    <li><span class="n">4</span><span><a href="#ch4">畫面與動畫</a><span class="desc">畫面配置、貓咪圖案、動畫幀、遮擋</span></span><span class="kind">Implemented</span><span class="who">B</span></li>
+    <li><span class="n">1</span><span><a href="#ch1">專案簡介</a><span class="desc">玩法、操作、數值、畫面</span></span><span class="kind">Implemented</span><span class="who">詹哲崴</span></li>
+    <li><span class="n">2</span><span><a href="#ch2">系統架構</a><span class="desc">class 分工、畫面流程、每幀流程、物件池</span></span><span class="kind">Implemented</span><span class="who">張宇呈</span></li>
+    <li><span class="n">3</span><span><a href="#ch3">戰鬥與數值</a><span class="desc">資料表驅動的單位設計、移動與攻擊規則</span></span><span class="kind">Implemented</span><span class="who">張宇呈</span></li>
+    <li><span class="n">4</span><span><a href="#ch4">畫面與動畫</a><span class="desc">畫面配置、貓咪圖案、動畫幀、遮擋</span></span><span class="kind">Implemented</span><span class="who">宋恩澤</span></li>
     <li><span class="n">5</span><span><a href="#ch5">Jack 與 Hack 的限制</a><span class="desc">平台的限制，以及畫面與記憶體的優化</span></span><span class="kind">Learned</span><span class="who">三人</span></li>
     <li><span class="n">6</span><span><a href="#ch6">調查、心得與分工</a><span class="desc">向 AI 與資料調查的內容、心得</span></span><span class="kind">Surveyed · Learned</span><span class="who">三人</span></li>
   </ol>
@@ -192,20 +192,19 @@
 
 <!-- ===================== Chapter 1 ===================== -->
 <h2 id="ch1"><span class="num">1</span>專案簡介 <span class="tag">Implemented</span></h2>
-<p class="lead">玩法、操作、數值、遊戲畫面與試玩方式。負責：詹哲崴（C）</p>
+<p class="lead">玩法、操作、數值與遊戲畫面。負責：詹哲崴</p>
+<p>本專案的靈感來自 PONOS 的手機遊戲《貓咪大戰爭》（The Battle Cats），我們用 Jack 語言做出玩法較簡單的攻城小遊戲，畫面都是用程式自行繪製。本專案為課程作業，並非官方作品。</p>
 
 <h3>遊戲玩法：派出貓咪，在時間內打倒城堡</h3>
-<div class="split">
-  <figure>
-    <img src="img/battle.png" alt="戰鬥畫面">
-    <figcaption>上方：暫停按鈕、剩餘時間、金錢。左邊是敵方城堡與血量，右邊是我方旗子，貓咪從旗子下出生。下方是貓咪卡片（價格、冷卻），選中的卡片有 * 與粗框。</figcaption>
-  </figure>
-  <div class="cards">
-    <div class="card"><h4>勝利</h4><p>城堡血量歸零。</p></div>
-    <div class="card"><h4>失敗</h4><p>時間用完，城堡仍未倒下。</p></div>
-    <div class="card"><h4>場上上限</h4><p>同時最多 4 隻貓；滿了再出擊會顯示 CAT LIMIT REACHED!</p></div>
-    <div class="card"><h4>關卡解鎖</h4><p>5 關一開始都看得到，只開放第 1 關；打贏最新一關才開放下一關。</p></div>
-  </div>
+<figure>
+  <img src="img/battle.png" alt="戰鬥畫面">
+  <figcaption>上方：暫停按鈕、剩餘時間、金錢。左邊是敵方城堡與血量，右邊是我方旗子，貓咪從旗子下出生。下方是貓咪卡片（價格、冷卻），選中的卡片有 * 與粗框。</figcaption>
+</figure>
+<div class="cards c2">
+  <div class="card"><h4>勝利</h4><img src="img/victory.png" alt="勝利畫面：VICTORY!"><p>城堡血量歸零。</p></div>
+  <div class="card"><h4>失敗</h4><img src="img/defeat.png" alt="失敗畫面：DEFEAT..."><p>時間用完，城堡仍未倒下。</p></div>
+  <div class="card"><h4>場上上限</h4><img src="img/cat-limit.png" alt="場上滿 4 隻貓時的提示"><p>同時最多 4 隻貓；滿了再出擊會顯示 CAT LIMIT REACHED!</p></div>
+  <div class="card"><h4>關卡解鎖</h4><img src="img/map-stage2.png" alt="打贏第 1 關後開放第 2 關的地圖"><p>5 關一開始都看得到，只開放第 1 關；打贏最新一關才開放下一關。</p></div>
 </div>
 
 <h3>操作方式</h3>
@@ -234,10 +233,10 @@
 <div class="cards c4">
   <div class="card stat"><div class="big">+2</div><div class="label">每幀增加的金錢</div><div class="note">開場 0，上限 9999</div></div>
   <div class="card stat"><div class="big">300+200n</div><div class="label">第 n 關的城堡血量</div><div class="note">第 1 關 500，第 5 關 1300</div></div>
-  <div class="card stat"><div class="big">900 秒</div><div class="label">時間限制（暫定）</div><div class="note">暫停時計時停止</div></div>
+  <div class="card stat"><div class="big">900 秒</div><div class="label">時間限制</div><div class="note">暫停時計時停止</div></div>
   <div class="card stat"><div class="big">30 ms</div><div class="label">每幀等待</div><div class="note">實際速度取決於模擬器</div></div>
 </div>
-<p>數值的設計理由與攻擊規則由第 3 章說明。時間限制是暫定值，定稿前依實測調整。</p>
+<p>數值的設計理由與攻擊規則由第 3 章說明。</p>
 
 <h3>遊戲畫面</h3>
 <p>以下截圖是從 VM Emulator 的螢幕記憶體自動匯出的（2 倍放大）。</p>
@@ -245,30 +244,18 @@
   <figure><img src="img/map.png" alt="關卡地圖"><figcaption>關卡地圖：一開始就顯示 5 關，只開放第 1 關</figcaption></figure>
   <figure><img src="img/map-locked.png" alt="未開放關卡的提示"><figcaption>往未開放的關卡移動時的提示</figcaption></figure>
   <figure><img src="img/pause.png" alt="暫停選單"><figcaption>暫停選單（時間停止）</figcaption></figure>
-  <figure><img src="img/cat-limit.png" alt="出擊上限提示"><figcaption>場上已有 4 隻貓時再出擊的提示</figcaption></figure>
-  <figure><img src="img/victory.png" alt="勝利畫面"><figcaption>勝利：畫面中央顯示 VICTORY!</figcaption></figure>
-  <figure><img src="img/defeat.png" alt="失敗畫面"><figcaption>失敗：畫面中央顯示 DEFEAT...</figcaption></figure>
-  <figure><img src="img/map-stage2.png" alt="第 2 關開放"><figcaption>打贏第 1 關後開放第 2 關，游標自動移過去</figcaption></figure>
   <figure><img src="img/ending.png" alt="結束畫面"><figcaption>在地圖按 ESC 的結束畫面</figcaption></figure>
 </div>
 
-<h3>如何試玩</h3>
-<ol class="steps">
-  <li><b>開啟模擬器</b>nand2tetris 的 VM Emulator（官方網頁版 IDE 或課程提供的 Java 版）</li>
-  <li><b>載入資料夾</b>載入 doc.zip 內整個 .vm 資料夾，不是單一檔案</li>
-  <li><b>調整設定</b>關閉動畫（Java 版選 No animation），速度調到最快，按執行</li>
-  <li><b>開始操作</b>先用滑鼠點一下模擬器的螢幕或鍵盤區，再依操作方式遊玩</li>
-</ol>
-
 <!-- ===================== Chapter 2 ===================== -->
 <h2 id="ch2"><span class="num">2</span>系統架構 <span class="tag">Implemented</span></h2>
-<p class="lead">class 分工、畫面流程、每幀流程、物件池與測試方式。負責：詹哲崴（C）</p>
+<p class="lead">class 分工、畫面流程、每幀流程、物件池與測試方式。負責：張宇呈</p>
 
 <h3>class 分工：一個 class 一個責任</h3>
 <p>Jack 沒有繼承也沒有模組系統，所以用 class 切分責任並分配給三位組員。三人只透過公開函式溝通，函式簽名寫在共同的介面文件裡，修改要三人同意。</p>
 <div class="classes">
   <section>
-    <h4>張宇呈（A）</h4><p class="role">戰鬥邏輯</p>
+    <h4>張宇呈</h4><p class="role">戰鬥邏輯</p>
     <dl>
       <dt>UnitTable</dt><dd>貓咪數值資料表與全域上限</dd>
       <dt>Unit</dt><dd>一隻貓：狀態、位置、深度、移動與攻擊</dd>
@@ -276,7 +263,7 @@
     </dl>
   </section>
   <section>
-    <h4>宋恩澤（B）</h4><p class="role">畫面</p>
+    <h4>宋恩澤</h4><p class="role">畫面</p>
     <dl>
       <dt>Renderer</dt><dd>戰鬥畫面、HUD、選單、提示、地圖；只重畫變動部分</dd>
       <dt>Sprites</dt><dd>每種貓在各狀態、各動畫幀的圖案</dd>
@@ -284,7 +271,7 @@
     </dl>
   </section>
   <section>
-    <h4>詹哲崴（C）</h4><p class="role">流程與整合</p>
+    <h4>詹哲崴</h4><p class="role">流程與整合</p>
     <dl>
       <dt>Main</dt><dd>進入點：串起地圖、戰鬥、結果與結束畫面</dd>
       <dt>WorldMap</dt><dd>關卡地圖操作與解鎖狀態</dd>
@@ -297,31 +284,31 @@
 
 <h3>呼叫方向固定，分頭開發也不打架</h3>
 <div class="diagram">
-  <svg viewBox="0 0 880 300" role="img" aria-label="C 的 Battle 呼叫 A 與 B；B 只讀取 A 的狀態">
+  <svg viewBox="0 0 880 300" role="img" aria-label="詹哲崴的 Battle 呼叫張宇呈的戰鬥與宋恩澤的畫面；畫面只讀取戰鬥的狀態">
     <defs>
       <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2428"/></marker>
       <marker id="ahm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5f6670"/></marker>
     </defs>
     <rect x="20" y="105" width="250" height="90" rx="12" fill="#1f2428"/>
-    <text x="145" y="143" text-anchor="middle" fill="#fff" font-weight="700" font-size="18">C：Battle</text>
-    <text x="145" y="170" text-anchor="middle" fill="#fff" font-size="15">主迴圈，呼叫 A 與 B</text>
+    <text x="145" y="143" text-anchor="middle" fill="#fff" font-weight="700" font-size="18">Battle</text>
+    <text x="145" y="170" text-anchor="middle" fill="#fff" font-size="15">詹哲崴：主迴圈，呼叫兩邊</text>
 
     <rect x="400" y="20" width="300" height="90" rx="12" fill="#f1f2f4"/>
-    <text x="550" y="58" text-anchor="middle" fill="#1f2428" font-weight="700" font-size="17">A：Unit／Castle／UnitTable</text>
-    <text x="550" y="85" text-anchor="middle" fill="#1f2428" font-size="15">遊戲狀態與規則</text>
+    <text x="550" y="58" text-anchor="middle" fill="#1f2428" font-weight="700" font-size="17">Unit／Castle／UnitTable</text>
+    <text x="550" y="85" text-anchor="middle" fill="#1f2428" font-size="15">張宇呈：遊戲狀態與規則</text>
 
     <rect x="400" y="190" width="300" height="90" rx="12" fill="#f1f2f4"/>
-    <text x="550" y="228" text-anchor="middle" fill="#1f2428" font-weight="700" font-size="17">B：Renderer／Sprites／Anim</text>
-    <text x="550" y="255" text-anchor="middle" fill="#1f2428" font-size="15">只讀狀態，負責畫面</text>
+    <text x="550" y="228" text-anchor="middle" fill="#1f2428" font-weight="700" font-size="17">Renderer／Sprites／Anim</text>
+    <text x="550" y="255" text-anchor="middle" fill="#1f2428" font-size="15">宋恩澤：只讀狀態，負責畫面</text>
 
     <line x1="272" y1="135" x2="396" y2="75" stroke="#1f2428" stroke-width="2.5" marker-end="url(#ah)"/>
     <line x1="272" y1="165" x2="396" y2="225" stroke="#1f2428" stroke-width="2.5" marker-end="url(#ah)"/>
     <line x1="550" y1="188" x2="550" y2="114" stroke="#5f6670" stroke-width="2.5" stroke-dasharray="6 5" marker-end="url(#ahm)"/>
     <text x="562" y="156" fill="#5f6670" font-style="italic" font-size="14">讀取 getter</text>
 
-    <text x="730" y="110" fill="#1f2428" font-size="15">• C 呼叫 A 與 B</text>
-    <text x="730" y="145" fill="#1f2428" font-size="15">• A 不呼叫 B</text>
-    <text x="730" y="180" fill="#1f2428" font-size="15">• B 只讀 A 的狀態，</text>
+    <text x="730" y="110" fill="#1f2428" font-size="15">• Battle 呼叫兩邊</text>
+    <text x="730" y="145" fill="#1f2428" font-size="15">• 戰鬥不呼叫畫面</text>
+    <text x="730" y="180" fill="#1f2428" font-size="15">• 畫面只讀狀態，</text>
     <text x="742" y="202" fill="#1f2428" font-size="15">不改變遊戲狀態</text>
   </svg>
 </div>
@@ -409,11 +396,10 @@
       <li><code>Renderer</code> 記住上一幀畫過的金錢、秒數、冷卻與城堡血量，沒變就直接返回。</li>
       <li>城堡被攻擊時只更新血量文字與血條，不重畫城堡本體。</li>
     </ul>
-    <p class="owner">細節與做法由第 5 章說明。</p>
   </div>
   <figure>
     <img src="img/battle.png" alt="戰鬥畫面">
-    <figcaption>每幀可能更新的只有上方數字、城堡血量與卡片冷卻條；其他部分只在開場畫一次。</figcaption>
+    <figcaption>每幀可能更新的只有貓咪、上方數字、提示文字、城堡血量與卡片；其他部分只在開場畫一次。</figcaption>
   </figure>
 </div>
 
@@ -440,21 +426,19 @@
   <div class="card"><h4>各自的測試程式</h4><p>每人一個測試用 <code>Main.jack</code>（a-combat、b-render、c-flow），建置腳本換掉正式的 <code>Main.jack</code>。c-flow 檢查出擊規則與關卡解鎖，畫面上印出實際值與預期值對照。</p></div>
   <div class="card"><h4>版本控制</h4><p>用 GitHub 協作；修改介面時，同時更新使用到的程式、測試與文件。</p></div>
 </div>
-<p class="todo">草稿：我們後來也用官方 VM Emulator 的測試腳本，直接寫入鍵盤記憶體 <code>RAM[24576]</code> 模擬按鍵，並把螢幕記憶體匯出成圖片檢查畫面（報告的截圖就是這樣產生的）。這套方法是向 AI 諮詢後由 AI 建立的，請在第 6 章如實說明。</p>
 
 <!-- ===================== Chapter 3 ===================== -->
 <h2 id="ch3"><span class="num">3</span>戰鬥與數值 <span class="tag">Implemented</span></h2>
-<p class="lead">單位怎麼移動、怎麼攻擊，以及數值怎麼決定。負責：張宇呈（A）</p>
+<p class="lead">單位怎麼移動、怎麼攻擊，以及數值怎麼決定。負責：張宇呈</p>
 
 <h3>用一張數值表描述所有的貓</h3>
 <p>每種貓的價格、冷卻、速度、攻擊力、射程、攻擊間隔與寬度都集中在 <code>UnitTable</code>，其他程式一律向它詢問，例如 <code>UnitTable.speed(type)</code>。調整平衡只要改一個地方；要加新的貓，也只要在表裡填一列。</p>
 
-<h3>貓的一生：出擊、前進、攻擊</h3>
+<h3>貓咪的行動邏輯</h3>
 <div class="split">
   <div>
-    <p>貓從右邊我方旗子下出發，每幀往左走「速度」那麼多像素，走到離城堡「射程」那麼遠時停下，開始攻擊。之後每隔「攻擊間隔」幀打一次，扣掉城堡「攻擊力」那麼多血；城堡血量歸零就勝利。</p>
+    <p>貓從右邊我方旗子下出發，每幀往左走「速度」個像素，離城堡「射程」個像素時停下攻擊。每隔「攻擊間隔」幀打一次，城堡扣「攻擊力」點血，歸零就勝利。</p>
     <p>射程較長的重擊貓會停在基本貓後面。城堡血量隨關卡增加，第 n 關是 300 + 200n。</p>
-    <p>貓<b>沒有壽命</b>，會一直攻擊到戰鬥結束；場上最多 4 隻，滿了就不能再出擊。</p>
     <p class="owner">a-combat 測試在 VM Emulator 實際執行：基本貓走 125 幀後停在 x 80，再 100 幀打中 5 次，城堡從 500 降到 450，與計算相同。</p>
   </div>
   <figure>
@@ -464,11 +448,11 @@
 </div>
 
 <h3>兩種貓的分工</h3>
-<p><b>基本貓</b>（100 元）便宜又快，開場就能派出，同樣的錢換到的傷害較多。<b>重擊貓</b>（250 元）又貴又慢，但一隻的傷害約是基本貓的 1.7 倍。因為貓不會離場，後期錢會一直累積，真正不夠的是場上的 4 個位置，這時重擊貓比較划算。所以前期派基本貓，後期把位置留給重擊貓。</p>
+<p><b>基本貓</b>（100 元）便宜又快，開場很快就能派出，同樣的錢換到的傷害較多。<b>重擊貓</b>（250 元）又貴又慢，但一隻的傷害約是基本貓的 1.7 倍。</p>
 
 <!-- ===================== Chapter 4 ===================== -->
 <h2 id="ch4"><span class="num">4</span>畫面與動畫 <span class="tag">Implemented</span></h2>
-<p class="lead">戰鬥畫面的配置、貓咪的圖案與動畫，以及其他畫面。負責：宋恩澤（B）</p>
+<p class="lead">戰鬥畫面的配置、貓咪的圖案與動畫，以及其他畫面。負責：宋恩澤</p>
 
 <h3>戰鬥畫面的配置</h3>
 <p>Hack 的螢幕是 512 × 256 的黑白畫面，文字只能印在 64 欄 × 23 列的格子上，所以先決定文字放哪幾列，再把圖形配合文字擺放。畫面由上到下分成三塊：</p>
@@ -499,7 +483,7 @@
 </div>
 
 <h3>其他畫面</h3>
-<p>每場戰鬥前有一段入場動畫：兩條橫線從中央往兩側展開，再顯示關卡編號與 BATTLE START!。關卡地圖、暫停選單、勝利與失敗畫面見第 1 章的遊戲畫面。</p>
+<p>每場戰鬥前有一段入場動畫：兩條橫線從中央往兩側展開，再顯示關卡編號與 BATTLE START!。關卡地圖、暫停選單、勝利與失敗畫面見第 1 章。</p>
 
 <!-- ===================== Chapters 5 and 6 ===================== -->
 <h2 id="ch5"><span class="num">5</span>Jack 與 Hack 的限制 <span class="tag">Learned</span></h2>
@@ -509,21 +493,6 @@
 <ul>
   <li><b>問題</b>：Hack 的螢幕是記憶體映射的點陣，每畫一個像素都要經過 OS 的 <code>Screen</code> 函式。每幀清空整個畫面再重畫非常慢，也會明顯閃爍。</li>
   <li><b>背景只畫一次</b>：上方列的文字與外框、路面、草地、卡片的名稱與價格、城堡、旗子，都只在戰鬥開始時畫一次，戰鬥中不再重畫。</li>
-  <li><b>記住上一幀的值，沒變就不畫</b>：<code>Renderer</code> 用 static 變數記住上一幀畫過的值，函式一開始先比較，相同就直接返回。
-    <ul>
-      <li>金錢、剩餘時間：只在數字改變時重印。</li>
-      <li>城堡血量：只更新血量文字與血條，不重畫城堡本體；血條長度（像素）沒變時連血條都不畫。</li>
-      <li>冷卻：只更新冷卻值有變的那張卡片。</li>
-      <li>選中的卡片：只在換選擇時重畫星號與粗框。</li>
-      <li>提示文字（CAT LIMIT REACHED!、NOT UNLOCKED YET!）：只在出現或消失的那一幀畫或擦。</li>
-      <li>暫停選單：換選項時只移動 <code>&gt;</code> 箭頭，不重畫整個視窗。</li>
-    </ul>
-  </li>
-  <li><b>數字直接覆寫</b>：印完數字後用空白補到固定寬度，直接蓋掉舊數字（例如 1000 變成 999 時，多的那一格被空白蓋掉），不必先畫白色矩形清除。</li>
-  <li><b>血條只重畫內部</b>：城堡血條與冷卻條只把框內塗白再畫新的長度，外框不動。</li>
-  <li><b>貓只擦自己的範圍</b>：記住每隻貓上一幀的位置與種類，只擦掉牠原本佔的矩形，再補回被擦到的那段路面線與旗桿，最後在新位置畫貓。</li>
-  <li><b>換畫面時重設記錄</b>：重新畫背景或關閉暫停視窗時，把記住的值設成「未知」，下一幀就會全部補畫，不會留下殘影或缺塊。</li>
-  <li><b>取捨</b>：貓目前是每幀全部擦掉再全部畫回去，沒有判斷牠有沒有移動。停在城堡前的貓腳步動畫一直在變，本來就需要重畫，所以我們保留這個簡單的做法。</li>
 </ul>
 
 <h3>字串常數會洩漏記憶體</h3>
@@ -533,46 +502,63 @@
   <li><b>解法二</b>：每幀會變的部分只用 <code>Output.printInt</code> 和 <code>Output.printChar</code>（例如用字元碼印冒號、空白、星號、箭頭），完全不產生字串。</li>
 </ul>
 
-<h3>沒有垃圾回收：物件池</h3>
-<ul>
-  <li><b>問題</b>：<code>new</code> 出來的物件要自己 <code>dispose()</code>，漏掉就是記憶體洩漏；頻繁配置與釋放也會讓 heap 變得零碎。</li>
-  <li><b>解法</b>：戰鬥開始時一次建好 4 個 <code>Unit</code>，出擊時只用 <code>spawn()</code> 重新設定空的格子，戰鬥中完全不 <code>new</code> 也不 <code>dispose</code>。</li>
-  <li>戰鬥結束時一次釋放單位池、城堡與冷卻陣列。</li>
-  <li>池的大小就是場上上限，「場上已滿」等於「池裡沒有空格」，不需要另外計數。</li>
-</ul>
-
 <h3>只有 16 位元整數：小心溢位</h3>
 <ul>
   <li><b>問題</b>：整數範圍是 −32768 到 32767，超過不會報錯，而是默默變成錯的數字。</li>
   <li><b>血條長度</b>：計算「目前血量 × 血條寬度 ÷ 最大血量」時，1300 × 38 就超過上限。最大值大於 250 時，先把兩個數一起除以 10 再算。</li>
-  <li><b>亂數</b>：Jack 沒有內建亂數，我們自己寫 <code>seed = (seed × 31 + 7) mod 1009</code>，中間值最大 31255，不會溢位。</li>
   <li><b>金錢上限</b>：金錢最多 9999，避免一直累加到溢位，也讓畫面上的數字維持 4 位數。</li>
 </ul>
 
 <h3>其他語言與平台的限制</h3>
 <ul>
-  <li><b>沒有 else if</b>：<code>else</code> 後面一定要接 <code>{ }</code>，多個分支只能一層層巢狀。</li>
-  <li><b>運算沒有優先順序</b>：運算由左到右進行，複合運算一律加括號，例如 <code>(seed * 31) + 7</code>。</li>
-  <li><b>沒有 <code>&lt;=</code>、<code>&gt;=</code>、<code>!=</code></b>：改寫成 <code>~(a &gt; b)</code> 這類形式。</li>
-  <li><b><code>&amp;</code>、<code>|</code> 不會短路</b>：兩邊都會被計算，不能靠左邊的條件擋住右邊可能出錯的運算。</li>
   <li><b>畫到螢幕外會當機</b>：座標超出 512 × 256 時 OS 會直接報錯停止。畫貓前先檢查整個圖案都在螢幕內，深度造成的右移也限制在螢幕邊界內。</li>
+  <li><b>沒有時鐘可以讀</b>：遊戲的時限只能用幀數推算，每幀 <code>Sys.wait(30)</code>，33 幀算 1 秒。模擬器的速度和每幀的繪圖時間都會影響結果，所以遊戲裡的秒數和真實時間會有落差。</li>
+  <li><b>螢幕只能顯示英文與數字</b>：<code>Output</code> 的內建字型沒有中文，所以遊戲內的文字全部用英文，貓咪和城堡則用線條與矩形畫出來。</li>
 </ul>
 
 <h2 id="ch6"><span class="num">6</span>調查、心得與分工 <span class="tag">Surveyed · Learned</span></h2>
 <p class="lead">負責：三人</p>
 
-<h3>張宇呈（A）— 戰鬥與數值</h3>
+<h3>張宇呈— 戰鬥與數值</h3>
 <p class="owner">負責檔案：<code>Unit.jack</code>、<code>UnitTable.jack</code>、<code>Castle.jack</code>、<code>tests/a-combat/Main.jack</code>、<code>docs/balance.md</code></p>
 
-<p>開發期間我提供介面文件與骨架程式，請 AI 協助產出 <code>Unit.update</code> 戰鬥邏輯、初始數值與 <code>a-combat</code> 測試，並在整合異常時協助判讀 <code>git diff</code>。實際採用時，我檢視 <code>Battle.jack</code> 後刪除了 AI 補在 <code>UnitTable</code> 裡重複的錢包函式，維持單一資料來源，也依照全組的決議調整為右往左攻城與 4 格物件池上限；所有程式都有對照投影片確認語法是否正確，並在 VM Emulator 實測驗證。</p>
+<p>專案初期，我提供了介面文件與骨架程式給組員使用。架構的部分是我向AI詢問後，得到了由《Game Programming Patterns》出發的遊戲開發架構，其中主要分為狀態機(<code>Main.jack</code>)、主迴圈及物件池(<code>Battle.jack</code>)、資料驅動(<code>UnitTable.jack</code>)；介面文件則讓每個人開發時可以在上面填上自己所指定的API規格，方便多人開發時統一格式。之後我們又配合Jack的限制做了一些調整：Jack要求所有.jack檔放在同一個資料夾，所以我們用一個腳本把需要的檔案組成整個遊戲或個人的測試版本；每個人也有一份自己的測試用<code>Main.jack</code>，可以在整合前先單獨確認自己的部分能動。</p>
+
+<p>進入開發後，我把介面文件與骨架程式提供給 AI，請它協助產出 <code>Unit.update</code> 戰鬥邏輯、初始數值與 <code>a-combat</code> 測試，並在整合異常時協助判讀 <code>git diff</code>。實際採用時，我檢視 <code>Battle.jack</code> 後刪除了 AI 補在 <code>UnitTable</code> 裡重複的錢包函式，維持單一資料來源，也依照全組的決議調整為右往左攻城與 4 格物件池上限；所有程式都有對照投影片確認語法是否正確，並在 VM Emulator 實測驗證。</p>
 
 <p>這是我第一次與他人用github合作開發，過程中我遇到了很多問題與挑戰，其中最深刻的經驗是我測試 <code>a-combat</code> 時全過，整合版卻直接跳出勝負畫面，後來我問了AI，依照它說的重跑了 <code>gen_interfaces.py</code> 並比對 <code>git diff</code> 之後，才發現 <code>src/Main.jack</code> 不小心被測試檔覆蓋，這也讓我更了解了版本管理的概念。這次專案歷經多次規格轉向，靠著介面契約、資料表設計與獨立測試才沒改壞，也讓我學到了合作進行專案時，維護介面契約文件的重要性。在缺乏繼承、GC、<code>else if</code> 與運算優先順序的 Jack 環境開發，則讓我體會到我使用的其他程式語言原來做了那麼多的設計，才讓我可以輕鬆的寫程式。</p>
 
-<h3>宋恩澤（B）— 畫面與動畫</h3>
-<p class="todo">待撰寫（B）：如實寫出向 AI 與資料調查的內容、開發過程遇到的問題與個人心得。</p>
+<h3>宋恩澤— 畫面與動畫</h3>
+<div class="todo">待撰寫（宋恩澤）：如實寫出向 AI 與資料調查的內容、開發過程遇到的問題與個人心得。
+  <br>提醒：以下畫面優化的細節已從第 5 章拿掉，留給宋恩澤在這裡寫：
+  <ul>
+    <li>記住上一幀的值，沒變就不畫：金錢、時間、城堡血量、冷卻、選中的卡片、提示文字、暫停選單</li>
+    <li>數字直接覆寫：用空白補到固定寬度蓋掉舊數字，不必先擦掉</li>
+    <li>血條只重畫框內，外框不動</li>
+    <li>貓只擦自己原本佔的範圍，再補回被擦到的路面線與旗桿</li>
+    <li>換畫面時把記住的值設成「未知」，下一幀全部補畫，不留殘影</li>
+    <li>取捨：貓每幀都全部擦掉再畫回去，沒有判斷有沒有移動</li>
+  </ul>
+</div>
 
-<h3>詹哲崴（C）— 流程與整合</h3>
-<p class="todo">待撰寫（C）：如實寫出向 AI 與資料調查的內容、開發過程遇到的問題與個人心得。</p>
+<h3>詹哲崴— 流程與整合</h3>
+<p class="owner">負責檔案：<code>Main.jack</code>、<code>Battle.jack</code>、<code>WorldMap.jack</code>、<code>ResultScreen.jack</code>、<code>Input.jack</code>、<code>tests/c-flow/Main.jack</code></p>
+
+<p>決定要做這個主題之後，我首先決定了整個專案會放在github上面進行，但由於我們都沒有很熟悉github的操作流程，我們在一開始的運作並不順利。</p>
+
+<p>我負責的部分主要是流程與整合，內容有些複雜，我也借助了AI協助我實作這些內容。以下是一些處理的細節：</p>
+
+<p><b>1.按鍵偵測：</b><br>因為<code>Keyboard.keyPressed()</code>只會回傳現在按著的按鍵，如果單純判斷這個的話會導致人手按一下便會觸發多次。解決方法則是記住上一幀按的按鍵，判斷這一幀的是否有改變，有的話便判定為按下按鍵，觸發後續的事件。</p>
+
+<p><b>2.處理順序：</b><br>每一幀的處理順序為輸入→金錢與冷卻→移動和攻擊→畫面→輸贏結算。當貓咪在最後一幀打爆敵塔的話，會算是獲勝。</p>
+
+<p><b>3.出擊與扣錢：</b><br>出擊時要檢查貓咪的冷卻、金錢和場上的空位，全部通過才能出擊並扣錢。但Jack的函式只能回傳一個值，也不能直接改到主迴圈裡的金錢變數，所以我把<code>trySpawnCat()</code>從原本只回傳成功或失敗，改成成功時回傳價格、失敗時回傳-1，再由主迴圈依照回傳值扣錢。</p>
+
+<p><b>4.對齊另外兩個人的檔案：</b><br>整合時最大的問題是檔案版本。我有不小心把測試用的<code>Main.jack</code>放進<code>src/</code>，蓋掉了正式的<code>Main.jack</code>，導致組員各自測試都正常，整合版卻無法正常進入遊戲，後來才發現並換回來。這讓我知道commit前要先確認改了哪些檔案。另外，修改功能時也常常會牽動到其他人的檔案，例如中間加入貓咪的前後深度時，<code>Unit.spawn()</code>多了一個參數，<code>Unit</code>、<code>Renderer</code>、<code>Battle</code>以及測試和介面文件都要一起更新，只要漏掉一個就可能無法編譯或顯示錯誤。</p>
+
+<p><b>學到的東西：</b><br>這次負責整合，讓我發現困難的地方不只是寫出自己的程式，而是讓三個人的程式能接在一起。每個人的部分單獨測試都正常，不代表合起來也會正常，所以事先講好介面、commit前確認改了哪些檔案都很重要。</p>
+
+<p>透過Jack語言也是學到了很多平常寫c++時都不會注意到的細節，例如Jack沒有亂數、也不會自動清理記憶體，函數甚至只能回傳一個值，這些平常在其他語言裡理所當然的功能都要自己處理，也讓我更了解程式底層是怎麼運作的。</p>
 
 </main>
 </body>
