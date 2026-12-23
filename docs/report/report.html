@@ -153,7 +153,7 @@
     <b>草稿註記（列印時隱藏，定稿前刪除這一列）</b>
     <ol>
       <li>專案名稱、團隊名稱還沒決定，暫用「（專案名稱待定）」。截圖上的 BATTLE CATS 與貓名來自現有的商業遊戲，建議改成自己的名稱後重拍截圖。</li>
-      <li>第 1、2 章是 C 的草稿；第 3 章（A）、第 4 章（B）、第 5、6 章（三人）還沒寫。</li>
+      <li>第 1、2 章是 C 的草稿；第 3 章（A）、第 4 章（B）、第 5 章由 C 依程式碼先寫好草稿，請 A、B 各自確認；第 6 章（三人）還沒寫。</li>
       <li>課程規定報告不能放原始碼連結，請不要貼 GitHub 網址。</li>
       <li>課程要求報告是 HTML 或 PDF：可直接繳交這個 HTML（連同 <code>img/</code> 資料夾），或用瀏覽器列印成 PDF。</li>
       <li>「如何試玩」定稿前請用實際要繳交的檔案，在網頁版與 Java 版各走一次，確認步驟與選單名稱正確。</li>
@@ -184,8 +184,8 @@
     <li><span class="n">1</span><span><a href="#ch1">專案簡介</a><span class="desc">玩法、操作、數值、畫面、如何試玩</span></span><span class="kind">Implemented</span><span class="who">C</span></li>
     <li><span class="n">2</span><span><a href="#ch2">系統架構</a><span class="desc">class 分工、畫面流程、每幀流程、物件池</span></span><span class="kind">Implemented</span><span class="who">C</span></li>
     <li><span class="n">3</span><span><a href="#ch3">戰鬥與數值</a><span class="desc">資料表驅動的單位設計、移動與攻擊規則</span></span><span class="kind">Implemented</span><span class="who">A</span></li>
-    <li><span class="n">4</span><span><a href="#ch4">畫面與動畫</a><span class="desc">局部重畫、遮擋、動畫幀</span></span><span class="kind">Implemented</span><span class="who">B</span></li>
-    <li><span class="n">5</span><span><a href="#ch5">Jack 與 Hack 的限制</a><span class="desc">遇到的限制與解法</span></span><span class="kind">Learned</span><span class="who">三人</span></li>
+    <li><span class="n">4</span><span><a href="#ch4">畫面與動畫</a><span class="desc">畫面配置、貓咪圖案、動畫幀、遮擋</span></span><span class="kind">Implemented</span><span class="who">B</span></li>
+    <li><span class="n">5</span><span><a href="#ch5">Jack 與 Hack 的限制</a><span class="desc">平台的限制，以及畫面與記憶體的優化</span></span><span class="kind">Learned</span><span class="who">三人</span></li>
     <li><span class="n">6</span><span><a href="#ch6">調查、心得與分工</a><span class="desc">向 AI 與資料調查的內容、心得</span></span><span class="kind">Surveyed · Learned</span><span class="who">三人</span></li>
   </ol>
 </nav>
@@ -409,7 +409,7 @@
       <li><code>Renderer</code> 記住上一幀畫過的金錢、秒數、冷卻與城堡血量，沒變就直接返回。</li>
       <li>城堡被攻擊時只更新血量文字與血條，不重畫城堡本體。</li>
     </ul>
-    <p class="owner">細節與做法由第 4 章說明。</p>
+    <p class="owner">細節與做法由第 5 章說明。</p>
   </div>
   <figure>
     <img src="img/battle.png" alt="戰鬥畫面">
@@ -442,18 +442,121 @@
 </div>
 <p class="todo">草稿：我們後來也用官方 VM Emulator 的測試腳本，直接寫入鍵盤記憶體 <code>RAM[24576]</code> 模擬按鍵，並把螢幕記憶體匯出成圖片檢查畫面（報告的截圖就是這樣產生的）。這套方法是向 AI 諮詢後由 AI 建立的，請在第 6 章如實說明。</p>
 
-<!-- ===================== Chapters 3 to 6 ===================== -->
+<!-- ===================== Chapter 3 ===================== -->
 <h2 id="ch3"><span class="num">3</span>戰鬥與數值 <span class="tag">Implemented</span></h2>
-<p class="lead">負責：張宇呈（A）</p>
-<p class="todo">待撰寫：資料表驅動的單位設計、移動與攻擊規則、射程與停止位置、城堡血量公式、數值的設計理由。</p>
+<p class="lead">單位怎麼移動、怎麼攻擊，以及數值怎麼決定。負責：張宇呈（A）</p>
 
+<h3>用一張數值表描述所有的貓</h3>
+<p>每種貓的價格、冷卻、速度、攻擊力、射程、攻擊間隔與寬度都集中在 <code>UnitTable</code>，其他程式一律向它詢問，例如 <code>UnitTable.speed(type)</code>。調整平衡只要改一個地方；要加新的貓，也只要在表裡填一列。</p>
+
+<h3>貓的一生：出擊、前進、攻擊</h3>
+<div class="split">
+  <div>
+    <p>貓從右邊我方旗子下出發，每幀往左走「速度」那麼多像素，走到離城堡「射程」那麼遠時停下，開始攻擊。之後每隔「攻擊間隔」幀打一次，扣掉城堡「攻擊力」那麼多血；城堡血量歸零就勝利。</p>
+    <p>射程較長的重擊貓會停在基本貓後面。城堡血量隨關卡增加，第 n 關是 300 + 200n。</p>
+    <p>貓<b>沒有壽命</b>，會一直攻擊到戰鬥結束；場上最多 4 隻，滿了就不能再出擊。</p>
+    <p class="owner">a-combat 測試在 VM Emulator 實際執行：基本貓走 125 幀後停在 x 80，再 100 幀打中 5 次，城堡從 500 降到 450，與計算相同。</p>
+  </div>
+  <figure>
+    <img src="img/ui-castle.png" alt="城堡前攻擊的貓">
+    <figcaption>基本貓停在城堡前攻擊，重擊貓停在後面；城堡上方是血量與血條</figcaption>
+  </figure>
+</div>
+
+<h3>兩種貓的分工</h3>
+<p><b>基本貓</b>（100 元）便宜又快，開場就能派出，同樣的錢換到的傷害較多。<b>重擊貓</b>（250 元）又貴又慢，但一隻的傷害約是基本貓的 1.7 倍。因為貓不會離場，後期錢會一直累積，真正不夠的是場上的 4 個位置，這時重擊貓比較划算。所以前期派基本貓，後期把位置留給重擊貓。</p>
+
+<!-- ===================== Chapter 4 ===================== -->
 <h2 id="ch4"><span class="num">4</span>畫面與動畫 <span class="tag">Implemented</span></h2>
-<p class="lead">負責：宋恩澤（B）</p>
-<p class="todo">待撰寫：只更新變動區塊、先擦後畫、白色填底的遮擋、深度的畫法、動畫幀與入場動畫。</p>
+<p class="lead">戰鬥畫面的配置、貓咪的圖案與動畫，以及其他畫面。負責：宋恩澤（B）</p>
 
+<h3>戰鬥畫面的配置</h3>
+<p>Hack 的螢幕是 512 × 256 的黑白畫面，文字只能印在 64 欄 × 23 列的格子上，所以先決定文字放哪幾列，再把圖形配合文字擺放。畫面由上到下分成三塊：</p>
+<figure>
+  <img src="img/ui-topbar.png" alt="上方狀態列">
+  <figcaption>上方：暫停按鈕、剩餘時間、金錢，以及操作說明</figcaption>
+</figure>
+<figure>
+  <img src="img/ui-field.png" alt="戰場">
+  <figcaption>中間：左邊敵方城堡、右邊我方旗子，所有的貓都站在中間的路上</figcaption>
+</figure>
+<figure>
+  <img src="img/ui-cards.png" alt="貓咪卡片" style="max-width:420px;margin:0 auto">
+  <figcaption>下方：貓咪卡片。冷卻條填滿就能出擊，選中的卡片有星號與粗框</figcaption>
+</figure>
+
+<h3>貓咪的圖案與動畫</h3>
+<p>Hack 平台不能載入圖片，只能畫點、線、矩形和圓，所以每種貓都是一個繪圖函式，用 2 像素粗的線條和矩形組成，傳入座標就能畫在任何位置。動畫也不是預先存好的圖，而是每幀依照貓的狀態與經過的幀數決定樣子。</p>
+<div class="split">
+  <figure>
+    <img src="img/cat-walk.png" alt="走路中的基本貓" style="max-width:240px;margin:0 auto">
+    <figcaption>走路：兩隻腳每 3 幀前後交換一次</figcaption>
+  </figure>
+  <figure>
+    <img src="img/cats-depth.png" alt="三隻在城堡前重疊的貓">
+    <figcaption>攻擊：基本貓張大嘴巴。重疊的貓依深度往上、往右錯開，由後往前畫，每隻先把身體塗白，前面的貓就蓋住後面的貓</figcaption>
+  </figure>
+</div>
+
+<h3>其他畫面</h3>
+<p>每場戰鬥前有一段入場動畫：兩條橫線從中央往兩側展開，再顯示關卡編號與 BATTLE START!。關卡地圖、暫停選單、勝利與失敗畫面見第 1 章的遊戲畫面。</p>
+
+<!-- ===================== Chapters 5 and 6 ===================== -->
 <h2 id="ch5"><span class="num">5</span>Jack 與 Hack 的限制 <span class="tag">Learned</span></h2>
-<p class="lead">負責：三人</p>
-<p class="todo">待撰寫：字串常數洩漏與 <code>Renderer.say()</code>、16 位元溢位、沒有 else if 與運算優先順序、沒有垃圾回收、座標越界當機。</p>
+<p class="lead">平台的限制，以及我們因此做的優化與解法。負責：三人</p>
+
+<h3>畫面很慢：只重畫有變動的部分</h3>
+<ul>
+  <li><b>問題</b>：Hack 的螢幕是記憶體映射的點陣，每畫一個像素都要經過 OS 的 <code>Screen</code> 函式。每幀清空整個畫面再重畫非常慢，也會明顯閃爍。</li>
+  <li><b>背景只畫一次</b>：上方列的文字與外框、路面、草地、卡片的名稱與價格、城堡、旗子，都只在戰鬥開始時畫一次，戰鬥中不再重畫。</li>
+  <li><b>記住上一幀的值，沒變就不畫</b>：<code>Renderer</code> 用 static 變數記住上一幀畫過的值，函式一開始先比較，相同就直接返回。
+    <ul>
+      <li>金錢、剩餘時間：只在數字改變時重印。</li>
+      <li>城堡血量：只更新血量文字與血條，不重畫城堡本體；血條長度（像素）沒變時連血條都不畫。</li>
+      <li>冷卻：只更新冷卻值有變的那張卡片。</li>
+      <li>選中的卡片：只在換選擇時重畫星號與粗框。</li>
+      <li>提示文字（CAT LIMIT REACHED!、NOT UNLOCKED YET!）：只在出現或消失的那一幀畫或擦。</li>
+      <li>暫停選單：換選項時只移動 <code>&gt;</code> 箭頭，不重畫整個視窗。</li>
+    </ul>
+  </li>
+  <li><b>數字直接覆寫</b>：印完數字後用空白補到固定寬度，直接蓋掉舊數字（例如 1000 變成 999 時，多的那一格被空白蓋掉），不必先畫白色矩形清除。</li>
+  <li><b>血條只重畫內部</b>：城堡血條與冷卻條只把框內塗白再畫新的長度，外框不動。</li>
+  <li><b>貓只擦自己的範圍</b>：記住每隻貓上一幀的位置與種類，只擦掉牠原本佔的矩形，再補回被擦到的那段路面線與旗桿，最後在新位置畫貓。</li>
+  <li><b>換畫面時重設記錄</b>：重新畫背景或關閉暫停視窗時，把記住的值設成「未知」，下一幀就會全部補畫，不會留下殘影或缺塊。</li>
+  <li><b>取捨</b>：貓目前是每幀全部擦掉再全部畫回去，沒有判斷牠有沒有移動。停在城堡前的貓腳步動畫一直在變，本來就需要重畫，所以我們保留這個簡單的做法。</li>
+</ul>
+
+<h3>字串常數會洩漏記憶體</h3>
+<ul>
+  <li><b>問題</b>：Jack 每次執行到 <code>"..."</code> 都會建立一個新的 String，而且永遠不會被釋放。放在每幀執行的迴圈裡，heap 很快就會用完，程式當機。</li>
+  <li><b>解法一</b>：所有固定文字都改用 <code>Renderer.say("...")</code> 印出，它印完就把字串 <code>dispose</code> 掉。</li>
+  <li><b>解法二</b>：每幀會變的部分只用 <code>Output.printInt</code> 和 <code>Output.printChar</code>（例如用字元碼印冒號、空白、星號、箭頭），完全不產生字串。</li>
+</ul>
+
+<h3>沒有垃圾回收：物件池</h3>
+<ul>
+  <li><b>問題</b>：<code>new</code> 出來的物件要自己 <code>dispose()</code>，漏掉就是記憶體洩漏；頻繁配置與釋放也會讓 heap 變得零碎。</li>
+  <li><b>解法</b>：戰鬥開始時一次建好 4 個 <code>Unit</code>，出擊時只用 <code>spawn()</code> 重新設定空的格子，戰鬥中完全不 <code>new</code> 也不 <code>dispose</code>。</li>
+  <li>戰鬥結束時一次釋放單位池、城堡與冷卻陣列。</li>
+  <li>池的大小就是場上上限，「場上已滿」等於「池裡沒有空格」，不需要另外計數。</li>
+</ul>
+
+<h3>只有 16 位元整數：小心溢位</h3>
+<ul>
+  <li><b>問題</b>：整數範圍是 −32768 到 32767，超過不會報錯，而是默默變成錯的數字。</li>
+  <li><b>血條長度</b>：計算「目前血量 × 血條寬度 ÷ 最大血量」時，1300 × 38 就超過上限。最大值大於 250 時，先把兩個數一起除以 10 再算。</li>
+  <li><b>亂數</b>：Jack 沒有內建亂數，我們自己寫 <code>seed = (seed × 31 + 7) mod 1009</code>，中間值最大 31255，不會溢位。</li>
+  <li><b>金錢上限</b>：金錢最多 9999，避免一直累加到溢位，也讓畫面上的數字維持 4 位數。</li>
+</ul>
+
+<h3>其他語言與平台的限制</h3>
+<ul>
+  <li><b>沒有 else if</b>：<code>else</code> 後面一定要接 <code>{ }</code>，多個分支只能一層層巢狀。</li>
+  <li><b>運算沒有優先順序</b>：運算由左到右進行，複合運算一律加括號，例如 <code>(seed * 31) + 7</code>。</li>
+  <li><b>沒有 <code>&lt;=</code>、<code>&gt;=</code>、<code>!=</code></b>：改寫成 <code>~(a &gt; b)</code> 這類形式。</li>
+  <li><b><code>&amp;</code>、<code>|</code> 不會短路</b>：兩邊都會被計算，不能靠左邊的條件擋住右邊可能出錯的運算。</li>
+  <li><b>畫到螢幕外會當機</b>：座標超出 512 × 256 時 OS 會直接報錯停止。畫貓前先檢查整個圖案都在螢幕內，深度造成的右移也限制在螢幕邊界內。</li>
+</ul>
 
 <h2 id="ch6"><span class="num">6</span>調查、心得與分工 <span class="tag">Surveyed · Learned</span></h2>
 <p class="lead">負責：三人</p>
