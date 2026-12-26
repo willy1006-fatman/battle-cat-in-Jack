@@ -282,7 +282,7 @@
   </section>
 </div>
 
-<h3>呼叫方向固定，分頭開發也不打架</h3>
+<h3>呼叫方向固定，分頭開發較方便</h3>
 <div class="diagram">
   <svg viewBox="0 0 880 300" role="img" aria-label="詹哲崴的 Battle 呼叫張宇呈的戰鬥與宋恩澤的畫面；畫面只讀取戰鬥的狀態">
     <defs>
@@ -346,8 +346,8 @@
     <path d="M785,118 V60 H320 V116" fill="none" stroke="#5f6670" stroke-width="2.5" marker-end="url(#bhm)"/>
     <text x="552" y="50" text-anchor="middle" font-size="14" fill="#5f6670">SPACE 回地圖（打贏就開放下一關）</text>
     <!-- back from battle -->
-    <line x1="520" y1="202" x2="407" y2="185" stroke="#5f6670" stroke-width="2.5" marker-end="url(#bhm)"/>
-    <text x="470" y="225" font-size="13" fill="#5f6670">ESC 或暫停選單 Main Menu：回地圖</text>
+    <path d="M555,202 V232 H380 V204" fill="none" stroke="#5f6670" stroke-width="2.5" marker-end="url(#bhm)"/>
+    <text x="420" y="254" font-size="13" fill="#5f6670">ESC 或暫停選單 Main Menu：回地圖</text>
     <!-- exit -->
     <line x1="320" y1="202" x2="320" y2="246" stroke="#1f2428" stroke-width="2.5" marker-end="url(#bh)"/>
     <text x="330" y="230" font-size="13" fill="#5f6670">ESC</text>
@@ -376,7 +376,7 @@
       <li>戰鬥開始時 <code>makePool(4)</code> 一次建立 4 個 <code>Unit</code>，全部不在場上。</li>
       <li>出擊時 <code>freeUnit()</code> 找出空的 <code>Unit</code>，用 <code>spawn(type, depth)</code> 重新設定。</li>
       <li>戰鬥中完全不 <code>new</code>、不 <code>dispose</code> Unit；結束時 <code>disposePool()</code> 一次釋放。</li>
-      <li>池的大小就是場上上限，「場上已滿」等於「池裡沒有空位」。</li>
+      <li>pool 的大小就是場上上限，「場上已滿」等於「pool 裡沒有空位」。</li>
     </ul>
   </div>
   <div class="pool" aria-label="物件池示意：Unit 0 到 2 在場上，Unit 3 是空位">
@@ -548,11 +548,13 @@
 
 <p><b>1.按鍵偵測：</b><br>因為<code>Keyboard.keyPressed()</code>只會回傳現在按著的按鍵，如果單純判斷這個的話會導致人手按一下便會觸發多次。解決方法則是記住上一幀按的按鍵，判斷這一幀的是否有改變，有的話便判定為按下按鍵，觸發後續的事件。</p>
 
-<p><b>2.處理順序：</b><br>每一幀的處理順序為輸入→金錢與冷卻→移動和攻擊→畫面→輸贏結算。當貓咪在最後一幀打爆敵塔的話，會算是獲勝。</p>
+<p><b>2.處理順序：</b><br>每一幀的處理順序為輸入→金錢與冷卻→移動和攻擊→畫面→輸贏結算。當貓咪在最後一幀打爆敵塔的話，會算是獲勝。至於暫停則是用另一個迴圈處理，主迴圈會停在原地，所以時間、金錢和冷卻都不會繼續跑。</p>
 
 <p><b>3.出擊與扣錢：</b><br>出擊時要檢查貓咪的冷卻、金錢和場上的空位，全部通過才能出擊並扣錢。但Jack的函式只能回傳一個值，也不能直接改到主迴圈裡的金錢變數，所以我把<code>trySpawnCat()</code>從原本只回傳成功或失敗，改成成功時回傳價格、失敗時回傳-1，再由主迴圈依照回傳值扣錢。</p>
 
-<p><b>4.對齊另外兩個人的檔案：</b><br>整合時最大的問題是檔案版本。我有不小心把測試用的<code>Main.jack</code>放進<code>src/</code>，蓋掉了正式的<code>Main.jack</code>，導致組員各自測試都正常，整合版卻無法正常進入遊戲，後來才發現並換回來。這讓我知道commit前要先確認改了哪些檔案。另外，修改功能時也常常會牽動到其他人的檔案，例如中間加入貓咪的前後深度時，<code>Unit.spawn()</code>多了一個參數，<code>Unit</code>、<code>Renderer</code>、<code>Battle</code>以及測試和介面文件都要一起更新，只要漏掉一個就可能無法編譯或顯示錯誤。</p>
+<p><b>4.整數溢位：</b><br>Jack的整數只有16位元，最大到32767，超過時也不會報錯。例如血條長度要先算「目前血量×血條寬度」再除以最大血量，1300×38=49400就已經超過了。所以我把界線設定在250，最大血量大於250時，就用上面第5章提到的作法，先把目前血量和最大血量一起除以10再計算。</p>
+
+<p><b>5.對齊另外兩個人的檔案：</b><br>整合時最大的問題是檔案版本。我有不小心把測試用的<code>Main.jack</code>放進<code>src/</code>，蓋掉了正式的<code>Main.jack</code>，導致組員各自測試都正常，整合版卻無法正常進入遊戲，後來才發現並換回來。這讓我知道commit前要先確認改了哪些檔案。另外，修改功能時也常常會牽動到其他人的檔案，例如中間加入貓咪的前後深度時，<code>Unit.spawn()</code>多了一個參數，<code>Unit</code>、<code>Renderer</code>、<code>Battle</code>以及測試和介面文件都要一起更新，只要漏掉一個就可能無法編譯或顯示錯誤。</p>
 
 <p><b>學到的東西：</b><br>這次負責整合，讓我發現困難的地方不只是寫出自己的程式，而是讓三個人的程式能接在一起。每個人的部分單獨測試都正常，不代表合起來也會正常，所以事先講好介面、commit前確認改了哪些檔案都很重要。</p>
 
